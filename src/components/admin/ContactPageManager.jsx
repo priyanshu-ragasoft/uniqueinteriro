@@ -4,9 +4,6 @@ import {
   getStoredContactConfig,
   setStoredContactConfig,
 } from '../../data/contactConfig'
-const reel = '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/TETTRO%20MOHALI.mp4'
-const frame = '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/2a52ad1e-4050-4783-b269-36dcd2bb72b0.png'
-import LoopVideo from '../LoopVideo'
 import { FaWhatsapp } from 'react-icons/fa'
 
 export default function ContactPageManager({ token }) {
@@ -22,8 +19,13 @@ export default function ContactPageManager({ token }) {
         const res = await fetch('/api/blogs/settings/contact-page')
         const data = await res.json()
         if (data.success && data.data) {
-          setConfig((prev) => ({ ...prev, ...data.data }))
-          setStoredContactConfig(data.data)
+          const merged = { ...DEFAULT_CONTACT_CONFIG, ...data.data }
+          if (/919876543210|98765\s*43210/i.test(String(merged.whatsappLink || '')) || !merged.whatsappLink) {
+            merged.whatsappLink = DEFAULT_CONTACT_CONFIG.whatsappLink
+            merged.whatsappNumber = DEFAULT_CONTACT_CONFIG.whatsappNumber
+          }
+          setConfig(merged)
+          setStoredContactConfig(merged)
         }
       } catch (err) {
         console.error('Failed to load contact page settings:', err)
@@ -106,7 +108,7 @@ export default function ContactPageManager({ token }) {
                   Contact Us Page Customizer
                 </h1>
                 <p className="text-[12px] text-white/50">
-                  Full control over the cinematic video reel, headlines, pitch narrative, input labels, and WhatsApp action button.
+                  Contact page shows Cosmo Mall map by default. Edit headlines, form labels, and WhatsApp link here.
                 </p>
               </div>
             </div>
@@ -395,7 +397,7 @@ export default function ContactPageManager({ token }) {
                     type="text"
                     value={config.whatsappLink || ''}
                     onChange={(e) => setConfig((prev) => ({ ...prev, whatsappLink: e.target.value }))}
-                    placeholder="https://wa.me/919876543210"
+                    placeholder="https://wa.me/919855514355"
                     className="w-full rounded-xl border border-emerald-500/30 bg-[#181818] px-3.5 py-2.5 text-[12.5px] text-emerald-300 outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -436,15 +438,17 @@ export default function ContactPageManager({ token }) {
                   <div className="absolute top-2.5 left-2.5 z-20 rounded-full border border-white/20 bg-black/60 backdrop-blur-md px-2.5 py-1 text-[9px] font-bold text-white uppercase">
                     ‹ Home
                   </div>
-                  {config.mediaUrl ? (
-                    config.mediaUrl.match(/\.(jpeg|jpg|png|gif|webp)$/i) ? (
-                      <img src={config.mediaUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <LoopVideo src={config.mediaUrl} className="h-full w-full object-cover" />
-                    )
-                  ) : (
-                    <LoopVideo src={reel} className="h-full w-full object-cover" />
-                  )}
+                  <iframe
+                    title="Cosmo Mall Zirakpur map preview"
+                    src="https://www.google.com/maps?q=Cosmo+Mall,+Ambala+Chandigarh+Expy,+Zirakpur,+Punjab+140603&hl=en&z=16&output=embed"
+                    className="h-full w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                  <div className="absolute bottom-2 left-2 right-2 rounded-lg border border-white/15 bg-black/65 px-2.5 py-1.5 backdrop-blur-md">
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-[#e3943f]">Our office</p>
+                    <p className="text-[10px] font-semibold text-white">5th Floor, Cosmo Mall, Zirakpur</p>
+                  </div>
                 </div>
 
                 {/* Form Mockup */}
@@ -486,7 +490,7 @@ export default function ContactPageManager({ token }) {
                       </span>
                       <div className="border-b border-white/20 py-1 text-[11px] text-white/50 flex items-center gap-2">
                         <span className="text-white/70">India +91 ▾</span>
-                        <span>98765 43210</span>
+                        <span>98555 14355</span>
                       </div>
                     </div>
 

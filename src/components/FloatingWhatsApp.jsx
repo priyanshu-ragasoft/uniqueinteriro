@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { DEFAULT_CONTACT_CONFIG } from '../data/contactConfig'
+
+const WHATSAPP_LINK = DEFAULT_CONTACT_CONFIG.whatsappLink || 'https://wa.me/919855514355'
+const WHATSAPP_QR =
+  'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=8&ecc=Q&data=' +
+  encodeURIComponent(`${WHATSAPP_LINK}?text=${encodeURIComponent('Hello Unique Graphics')}`)
 
 function WhatsAppIcon({ className = 'h-6 w-6' }) {
   return (
@@ -78,7 +84,7 @@ export default function FloatingWhatsApp() {
 
         {/* Open Chat Pill Button */}
         <a
-          href="https://wa.me/"
+          href={`${WHATSAPP_LINK}?text=${encodeURIComponent('Hello Unique Graphics')}`}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-6 flex items-center justify-between rounded-[20px] bg-[#f4f5f7] px-4.5 py-4 transition-all duration-200 hover:bg-[#eaecee] hover:scale-[1.01] active:scale-[0.99]"
@@ -97,7 +103,7 @@ export default function FloatingWhatsApp() {
           <h4 className="text-[15px] font-bold tracking-wide text-gray-900">QR - code</h4>
           <div className="mt-3.5 flex items-center justify-center rounded-[22px] bg-white p-2">
             <img
-              src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=8&ecc=Q&data=https%3A%2F%2Fwa.me%2F%3Ftext%3DHello%20Unique%20Graphics"
+              src={WHATSAPP_QR}
               alt="WhatsApp QR Code"
               className="h-auto w-full max-w-[210px] object-contain sm:max-w-[245px]"
               loading="eager"

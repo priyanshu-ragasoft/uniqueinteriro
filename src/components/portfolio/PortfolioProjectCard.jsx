@@ -1,3 +1,5 @@
+import { stripDuplicateLocationFromTitlePre } from '../../data/projects'
+
 function AreaIcon({ className = 'h-4 w-4' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -31,13 +33,39 @@ function categoryLabel(project) {
   )
 }
 
+function normalizeLocationLabel(location) {
+  const loc = String(location || '').trim()
+  if (!loc) return loc
+  if (/^IN\s+INDIA$/i.test(loc) || /^INDIA$/i.test(loc)) return 'ALL OVER INDIA'
+  return loc
+}
+
 function displayTitle(project) {
-  if (project?.en?.title) return project.en.title
-  return [project?.titlePre, project?.location, project?.titlePost].filter(Boolean).join(' ')
+  const location = normalizeLocationLabel(project?.location || '')
+  const titlePre = stripDuplicateLocationFromTitlePre(project?.titlePre || '', location)
+  const titlePost = String(project?.titlePost || '').trim()
+  const built = [titlePre, location, titlePost].filter(Boolean).join(' ')
+  if (built) return built
+
+  // Last resort: admin only stored en.title as one long string
+  const baked = String(project?.en?.title || '').trim()
+  if (!baked || !location) return baked
+  const escapedLoc = location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const withoutLoc = baked
+    .replace(new RegExp(`\\s*${escapedLoc}\\s*`, 'i'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return [stripDuplicateLocationFromTitlePre(withoutLoc, location), location].filter(Boolean).join(' ') || baked
 }
 
 function displayArea(project) {
-  return project?.area || project?.en?.summary || ''
+  const raw = project?.area || project?.en?.summary || ''
+  return String(raw)
+    .replace(/mÂ²/g, 'm²')
+    .replace(/Ð¼Â²/g, 'm²')
+    .replace(/Ð¼²/g, 'm²')
+    .replace(/Đ¼Â²/g, 'm²')
+    .replace(/Đ¾Â²/g, 'm²')
 }
 
 export default function PortfolioProjectCard({ project }) {

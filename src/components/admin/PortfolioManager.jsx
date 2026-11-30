@@ -1159,14 +1159,16 @@ export default function PortfolioManager({ token, onEditingChange }) {
                       value={editingProject.city || ''}
                       onChange={(e) => setEditingProject((prev) => ({ ...prev, city: e.target.value }))}
                       className={inputClass}
+                      placeholder="e.g. Noorpur, Bijnor"
                     />
                   </Field>
-                  <Field label="Country">
+                  <Field label="City">
                     <input
                       type="text"
                       value={editingProject.country || ''}
                       onChange={(e) => setEditingProject((prev) => ({ ...prev, country: e.target.value }))}
                       className={inputClass}
+                      placeholder="e.g. Delhi"
                     />
                   </Field>
                 </div>

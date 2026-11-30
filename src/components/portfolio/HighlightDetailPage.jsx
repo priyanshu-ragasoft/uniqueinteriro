@@ -14,7 +14,32 @@ function isVideoSrc(src) {
 }
 
 function visibleMedia(images) {
-  return (images || []).map((src) => normalizeProjectVideoUrl(String(src || '').trim())).filter(Boolean)
+  const seen = new Set()
+  const out = []
+  for (const raw of images || []) {
+    const src = normalizeProjectVideoUrl(String(raw || '').trim())
+    if (!src) continue
+    let key = src
+    try {
+      key = decodeURIComponent(src.split('?')[0])
+    } catch {
+      key = src.split('?')[0]
+    }
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(src)
+  }
+  return out
+}
+
+function mediaKey(src) {
+  const raw = String(src || '').trim()
+  if (!raw) return ''
+  try {
+    return decodeURIComponent(raw.split('?')[0])
+  } catch {
+    return raw.split('?')[0]
+  }
 }
 
 export default function HighlightDetailPage({
@@ -70,23 +95,33 @@ export default function HighlightDetailPage({
       isVideo: isVideoSrc(src),
     }))
   }, [banner.images, highlight?.image])
+  // Below-banner media must not repeat banner slides or each other
   const uniqueSections = useMemo(() => {
-    const used = new Set(slides.map((item) => item.src))
-    return sections.map((section) => {
-      const repeatPhoto = Boolean(section.media && used.has(section.media))
-      if (section.media) used.add(section.media)
-      return { ...section, media: repeatPhoto ? '' : section.media }
-    })
+    const used = new Set(slides.map((item) => mediaKey(item.src)).filter(Boolean))
+    return sections
+      .map((section) => {
+        const src = String(section.media || '').trim()
+        const key = mediaKey(src)
+        if (!src || !key || used.has(key)) {
+          return { ...section, media: '' }
+        }
+        used.add(key)
+        return { ...section, media: src }
+      })
+      .filter((section) => section.media || section.title || section.text)
   }, [sections, slides])
+
   const uniqueGallery = useMemo(() => {
     const used = new Set([
-      ...slides.map((item) => item.src),
-      ...uniqueSections.map((section) => section.media).filter(Boolean),
+      ...slides.map((item) => mediaKey(item.src)).filter(Boolean),
+      ...uniqueSections.map((section) => mediaKey(section.media)).filter(Boolean),
     ])
     return gallery.filter((item) => {
-      if (!item.image) return Boolean(item.caption)
-      if (used.has(item.image)) return false
-      used.add(item.image)
+      const src = String(item?.image || '').trim()
+      if (!src) return Boolean(item?.caption)
+      const key = mediaKey(src)
+      if (!key || used.has(key)) return false
+      used.add(key)
       return true
     })
   }, [gallery, slides, uniqueSections])

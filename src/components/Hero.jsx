@@ -96,6 +96,41 @@ function isBadLegacyUrl(url) {
   return s.includes('GREEN%20WOOD.mp4') || s.includes('GREEN WOOD.mp4')
 }
 
+/** Keep On/Off flags from local admin toggles when API payload is older */
+function pickLocalBannerFlags(local) {
+  if (!local) return {}
+  const out = {}
+  if (Array.isArray(local.videoPresets)) out.videoPresets = local.videoPresets
+  if (Array.isArray(local.imagePresets)) out.imagePresets = local.imagePresets
+  if (local.mediaType) out.mediaType = local.mediaType
+  if (local.updatedAt) out.updatedAt = local.updatedAt
+  return out
+}
+
+function mapPresetToSlide(p, mediaType, config) {
+  const normalizedUrl = mediaType === 'image' ? p.url : normalizeProjectVideoUrl(p.url)
+  return {
+    url: normalizedUrl,
+    kind: mediaType === 'image' || isImageUrl(normalizedUrl) || String(normalizedUrl).startsWith('data:image')
+      ? 'image'
+      : 'video',
+    title: p.title || config?.title || DEFAULT_HERO_CONFIG.title,
+    subtitle: p.subtitle || config?.subtitle || DEFAULT_HERO_CONFIG.subtitle,
+    buttonText: p.buttonText || config?.buttonText || DEFAULT_HERO_CONFIG.buttonText,
+    buttonLink: p.buttonLink || config?.buttonLink || DEFAULT_HERO_CONFIG.buttonLink,
+  }
+}
+
+function enabledImageSlides(config) {
+  const list =
+    Array.isArray(config?.imagePresets) && config.imagePresets.length
+      ? config.imagePresets
+      : DEFAULT_IMAGE_PRESETS
+  return list
+    .filter((p) => p?.url && p.enabled !== false && (isImageUrl(p.url) || String(p.url).startsWith('data:image')))
+    .map((p) => mapPresetToSlide(p, 'image', config))
+}
+
 /** Build the slides home + admin should share */
 function buildHeroSlides(config) {
   const mediaType = config?.mediaType === 'image' ? 'image' : 'video'
@@ -110,47 +145,44 @@ function buildHeroSlides(config) {
         : defaults
 
   const fromPresets = rawPresets
-    .filter((p) => p?.url && !isCycleUrl(p.url) && !isBadLegacyUrl(p.url))
-    .map((p) => {
-      const normalizedUrl = normalizeProjectVideoUrl(p.url)
-      return {
-        url: normalizedUrl,
-        kind: isImageUrl(normalizedUrl) ? 'image' : 'video',
-        title: p.title || config?.title || DEFAULT_HERO_CONFIG.title,
-        subtitle: p.subtitle || config?.subtitle || DEFAULT_HERO_CONFIG.subtitle,
-        buttonText: p.buttonText || config?.buttonText || DEFAULT_HERO_CONFIG.buttonText,
-        buttonLink: p.buttonLink || config?.buttonLink || DEFAULT_HERO_CONFIG.buttonLink,
-      }
-    })
+    .filter((p) => p?.url && !isCycleUrl(p.url) && !isBadLegacyUrl(p.url) && p.enabled !== false)
+    .map((p) => mapPresetToSlide(p, mediaType, config))
+    .filter((slide) =>
+      mediaType === 'image'
+        ? slide.kind === 'image'
+        : slide.kind === 'video' || slide.kind === 'image'
+    )
 
-  const mediaUrl = normalizeProjectVideoUrl(config?.mediaUrl || '')
+  let mediaUrl = config?.mediaUrl || ''
+  if (mediaType === 'image') {
+    // Drop leftover video URL when Photo mode is on
+    if (!isImageUrl(mediaUrl) && !String(mediaUrl).startsWith('data:image')) {
+      mediaUrl = fromPresets[0]?.url || DEFAULT_HERO_POSTER
+    }
+  } else {
+    mediaUrl = normalizeProjectVideoUrl(mediaUrl)
+  }
 
   // Specific selected banner (not cycle) → start with that, then rest in order
+  // Skip if that banner was disabled (not in fromPresets)
   if (mediaUrl && !isCycleUrl(mediaUrl) && !isBadLegacyUrl(mediaUrl)) {
     const idx = fromPresets.findIndex((p) => p.url === mediaUrl)
     if (idx >= 0) {
       return [...fromPresets.slice(idx), ...fromPresets.slice(0, idx)]
     }
-    return [
-      {
-        url: mediaUrl,
-        kind: mediaType === 'image' || isImageUrl(mediaUrl) ? 'image' : 'video',
-        title: config?.title || DEFAULT_HERO_CONFIG.title,
-        subtitle: config?.subtitle || DEFAULT_HERO_CONFIG.subtitle,
-        buttonText: config?.buttonText || DEFAULT_HERO_CONFIG.buttonText,
-        buttonLink: config?.buttonLink || DEFAULT_HERO_CONFIG.buttonLink,
-      },
-      ...fromPresets.filter((p) => p.url !== mediaUrl),
-    ]
   }
 
-  // cycle:default → same playlist admin preview uses (real presets, Rydhum first)
   if (fromPresets.length) return fromPresets
 
+  // All videos Off → use enabled Photo banners (not a black void)
+  const photos = enabledImageSlides(config)
+  if (photos.length) return photos
+
+  // Last resort: always-visible still
   return [
     {
-      url: mediaType === 'image' ? DEFAULT_HERO_POSTER : DEFAULT_REAL_HERO_VIDEO,
-      kind: mediaType === 'image' ? 'image' : 'video',
+      url: DEFAULT_HERO_POSTER,
+      kind: 'image',
       title: config?.title || DEFAULT_HERO_CONFIG.title,
       subtitle: config?.subtitle || DEFAULT_HERO_CONFIG.subtitle,
       buttonText: config?.buttonText || DEFAULT_HERO_CONFIG.buttonText,
@@ -159,7 +191,7 @@ function buildHeroSlides(config) {
   ]
 }
 
-function HeroMedia({ slide, onEnded }) {
+function HeroMedia({ slide, onEnded, active = true, className = '' }) {
   const video = useRef(null)
   const [mediaReady, setMediaReady] = useState(false)
 
@@ -170,41 +202,44 @@ function HeroMedia({ slide, onEnded }) {
   useEffect(() => {
     const node = video.current
     if (!node || slide?.kind === 'image') return
+    if (!active) {
+      node.pause()
+      return
+    }
     if (prefersReducedMotion()) return
     node.play().catch(() => {})
-  }, [slide?.url, slide?.kind])
+  }, [slide?.url, slide?.kind, active])
 
-  if (!slide?.url) {
-    return <div className="absolute inset-0 bg-[#141414]" />
-  }
-
-  if (slide.kind === 'image' || prefersReducedMotion()) {
+  if (!slide?.url || slide.kind === 'image' || prefersReducedMotion()) {
+    const src = slide?.kind === 'image' && slide?.url ? slide.url : DEFAULT_HERO_POSTER
     return (
       <img
-        key={slide.url}
-        src={slide.kind === 'image' ? slide.url : DEFAULT_HERO_POSTER}
+        src={src}
         alt=""
-        onLoad={() => setMediaReady(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${mediaReady ? 'opacity-100' : 'opacity-0'}`}
+        draggable={false}
+        onError={(e) => {
+          if (!e.currentTarget.src.includes('hero.jpg')) {
+            e.currentTarget.src = DEFAULT_HERO_POSTER
+          }
+        }}
+        className={`absolute inset-0 h-full w-full object-cover will-change-transform ${className}`}
       />
     )
   }
 
   return (
     <>
-      {/* Brand still while video buffers — avoids old stock poster flash */}
       <img
         src={DEFAULT_HERO_POSTER}
         alt=""
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${mediaReady ? 'opacity-0' : 'opacity-100'}`}
+        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${mediaReady ? 'opacity-0' : 'opacity-100'} ${className}`}
       />
       <video
-        key={slide.url}
         ref={video}
         src={slide.url}
         poster={DEFAULT_HERO_POSTER}
-        autoPlay
+        autoPlay={active}
         muted
         loop={false}
         playsInline
@@ -212,9 +247,9 @@ function HeroMedia({ slide, onEnded }) {
         aria-hidden="true"
         onLoadedData={() => setMediaReady(true)}
         onPlaying={() => setMediaReady(true)}
-        onEnded={onEnded}
-        onError={onEnded}
-        className={`hero-clip absolute inset-0 h-full w-full object-cover is-front transition-opacity duration-500 ${mediaReady ? 'opacity-100' : 'opacity-0'}`}
+        onEnded={active ? onEnded : undefined}
+        onError={active ? onEnded : undefined}
+        className={`hero-clip absolute inset-0 h-full w-full object-cover is-front transition-opacity duration-700 ${mediaReady ? 'opacity-100' : 'opacity-0'} ${className}`}
       />
     </>
   )
@@ -247,33 +282,49 @@ export default function Hero({ lang }) {
 
   const slides = useMemo(() => buildHeroSlides(config), [config])
   const [slideIndex, setSlideIndex] = useState(0)
+  const [fadeKey, setFadeKey] = useState(0)
+  const prevIndexRef = useRef(0)
 
   useEffect(() => {
     setSlideIndex(0)
+    prevIndexRef.current = 0
+    setFadeKey((k) => k + 1)
   }, [slides])
 
   const activeSlide = slides[slideIndex] || slides[0]
+  const prevSlide = slides[prevIndexRef.current] || activeSlide
+  const showCrossfade = slides.length > 1 && prevIndexRef.current !== slideIndex
 
-  // Sync with MongoDB — prefer newer local save so admin Save wins immediately
+  // Sync with MongoDB — prefer newer local save so admin Save / On-Off toggles win
   useEffect(() => {
     const fetchConfig = async () => {
       try {
         const res = await fetch('/api/blogs/settings/hero')
         const data = await res.json()
+        // Re-read after await so a toggle that happened during fetch is not overwritten
+        const localRaw = localStorage.getItem('ug_homepage_hero_config')
+        let local = null
+        try {
+          local = localRaw ? JSON.parse(localRaw) : null
+        } catch {
+          local = null
+        }
         if (data.success && data.data) {
-          const localRaw = localStorage.getItem('ug_homepage_hero_config')
-          let local = null
-          try {
-            local = localRaw ? JSON.parse(localRaw) : null
-          } catch {
-            local = null
-          }
-          const remote = { ...data.data }
+          const remote = { ...DEFAULT_HERO_CONFIG, ...data.data }
           const keepLocal =
             local?.updatedAt && (!remote.updatedAt || Number(local.updatedAt) >= Number(remote.updatedAt))
-          const next = keepLocal ? local : remote
+          const next = keepLocal ? { ...DEFAULT_HERO_CONFIG, ...local } : { ...remote, ...pickLocalBannerFlags(local) }
+          if (local?.mediaType === 'image' && (keepLocal || local.updatedAt)) {
+            next.mediaType = 'image'
+            if (keepLocal && local.mediaUrl) next.mediaUrl = local.mediaUrl
+            if (keepLocal && local.imagePresets) next.imagePresets = local.imagePresets
+          }
+          if (keepLocal && Array.isArray(local?.videoPresets)) next.videoPresets = local.videoPresets
+          if (keepLocal && Array.isArray(local?.imagePresets)) next.imagePresets = local.imagePresets
           setConfig(next)
           localStorage.setItem('ug_homepage_hero_config', JSON.stringify(next))
+        } else if (local) {
+          setConfig({ ...DEFAULT_HERO_CONFIG, ...local })
         }
       } catch {}
     }
@@ -283,7 +334,7 @@ export default function Hero({ lang }) {
     const handleUpdate = () => {
       try {
         const saved = localStorage.getItem('ug_homepage_hero_config')
-        if (saved) setConfig(JSON.parse(saved))
+        if (saved) setConfig({ ...DEFAULT_HERO_CONFIG, ...JSON.parse(saved) })
       } catch {}
     }
 
@@ -295,14 +346,27 @@ export default function Hero({ lang }) {
     }
   }, [])
 
-  // Image slides: advance on timer; videos advance onEnded
+  const goNext = () => {
+    if (slides.length < 2) return
+    setSlideIndex((i) => {
+      prevIndexRef.current = i
+      return (i + 1) % slides.length
+    })
+    setFadeKey((k) => k + 1)
+  }
+
+  // Image slides: slower dwell + smooth crossfade; videos advance onEnded
   useEffect(() => {
     if (!activeSlide || activeSlide.kind !== 'image' || slides.length < 2) return undefined
     const timer = window.setTimeout(() => {
-      setSlideIndex((i) => (i + 1) % slides.length)
-    }, 8000)
+      setSlideIndex((i) => {
+        prevIndexRef.current = i
+        return (i + 1) % slides.length
+      })
+      setFadeKey((k) => k + 1)
+    }, 9000)
     return () => window.clearTimeout(timer)
-  }, [activeSlide, slides.length])
+  }, [slideIndex, activeSlide?.kind, slides.length])
 
   useEffect(() => {
     const section = root.current
@@ -310,12 +374,12 @@ export default function Hero({ lang }) {
 
     const context = gsap.context(() => {
       gsap.from('[data-hero-rise]', {
-        y: 40,
+        y: 28,
         opacity: 0,
-        duration: 1.1,
-        stagger: 0.16,
+        duration: 1.2,
+        stagger: 0.14,
         ease: 'power3.out',
-        delay: 0.2,
+        delay: 0.15,
       })
     }, section)
 
@@ -327,29 +391,46 @@ export default function Hero({ lang }) {
   const buttonLabel = activeSlide?.buttonText || config?.buttonText || text.discuss
   const buttonHref = activeSlide?.buttonLink || config?.buttonLink || '/contacts'
 
-  const goNext = () => {
-    if (slides.length < 2) return
-    setSlideIndex((i) => (i + 1) % slides.length)
-  }
-
   return (
     <section id="top" ref={root} className="hero-stage relative min-h-svh text-white" aria-label={titleText}>
-      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_68%,transparent_100%)]">
-        <HeroMedia
-          slide={activeSlide}
-          onEnded={() => {
-            if (slides.length < 2) {
-              // single video: restart
-              const node = root.current?.querySelector('video')
-              if (node) {
-                node.currentTime = 0
-                node.play().catch(() => {})
+      <div className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_68%,transparent_100%)]">
+        {/* Outgoing slide — fades out */}
+        {showCrossfade ? (
+          <div
+            key={`out-${fadeKey}`}
+            className="absolute inset-0 z-[1] animate-[heroFadeOut_1.4s_ease-in-out_forwards]"
+          >
+            <HeroMedia slide={prevSlide} active={false} className="scale-100" />
+          </div>
+        ) : null}
+        {/* Incoming slide — fades in + soft Ken Burns */}
+        <div
+          key={`in-${fadeKey}-${slideIndex}`}
+          className={`absolute inset-0 z-[2] ${
+            prefersReducedMotion()
+              ? ''
+              : showCrossfade
+                ? 'animate-[heroFadeIn_1.4s_ease-in-out_forwards]'
+                : ''
+          }`}
+        >
+          <HeroMedia
+            slide={activeSlide}
+            active
+            className={prefersReducedMotion() ? '' : 'animate-[heroKenBurns_9s_ease-out_forwards]'}
+            onEnded={() => {
+              if (slides.length < 2) {
+                const node = root.current?.querySelector('video.hero-clip')
+                if (node) {
+                  node.currentTime = 0
+                  node.play().catch(() => {})
+                }
+                return
               }
-              return
-            }
-            goNext()
-          }}
-        />
+              goNext()
+            }}
+          />
+        </div>
       </div>
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent" />
       <div

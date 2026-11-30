@@ -4,7 +4,11 @@ import { DEFAULT_PROJECTS_CONFIG, STAT_ICONS } from '../Projects'
 import { DEFAULT_COMPLETED_PROJECTS_CONFIG } from '../CompletedProjects'
 import { DEFAULT_DISCOVER_CONFIG } from '../Discover'
 import { DEFAULT_CLIENTS_CONFIG, RenderBrand } from '../Clients'
-import { DEFAULT_RECOGNITION_CONFIG } from '../Recognition'
+import {
+  DEFAULT_RECOGNITION_CONFIG,
+  DEFAULT_RECOGNITION_MEDIA,
+  RECOGNITION_MEDIA_PRESETS,
+} from '../Recognition'
 import { DEFAULT_EXPERT_STEPS_CONFIG } from '../ExpertSteps'
 import { DEFAULT_DREAM_HOME_CONFIG } from '../DreamHome'
 import { DEFAULT_CLOSING_CONFIG } from '../Closing'
@@ -23,7 +27,7 @@ import { getStoredContactConfig } from '../../data/contactConfig'
 import { getStoredAboutConfig } from '../../data/aboutConfig'
 import { getStoredServicesConfig } from '../../data/servicesConfig'
 import { projects } from '../../data/projects'
-const recognitionDefaultReel = '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/TETTRO%20MOHALI.mp4'
+const recognitionDefaultReel = DEFAULT_RECOGNITION_MEDIA
 import LoopVideo from '../LoopVideo'
 
 import areaIcon from '../../assets/icons/avrproj.png'
@@ -47,34 +51,187 @@ const LUXURY_IMAGE_PRESETS = [
   { label: 'G S Street Market', url: '/website-assets/architecture/G%20S%20STREET%20MARKET/076fc39d-c3b1-48a3-a1df-4abaa5bbf7c1.png' },
 ]
 
+const GENERIC_BANNER_TITLE = 'Unique Graphics'
+const GENERIC_BANNER_SUBTITLE =
+  'Leading international bureau for premium architectural and interior design'
+
 const DEFAULT_VIDEO_PRESETS = [
-  { name: 'Original Studio Cycling Video (Default)', url: 'cycle:default' },
-  { name: 'Rydhum Hotel & Banquet Hall', url: '/website-assets/commercial%20interior/RYDHUM%20HOTEL%20&%20BANQUET%20HALL%20FIROZEPURE%20PUNJAB/RYDHUM%20HOTEL.mp4' },
-  { name: 'Teetro Bar & Restaurant Mohali', url: '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/TETTRO%20MOHALI.mp4' },
-  { name: 'Smart City Society Walkthrough', url: '/website-assets/architecture/SMART%20CITY%20SOCITY%20BANUR/WhatsApp%20Video%202025-07-03%20at%2019.14.48.mp4' },
-  { name: 'Pushpa The Fire Dance Bar', url: '/website-assets/commercial%20interior/PUSHPA%20THE%20FIRE%20DANCE%20BAR%20KOLKATA/PUSHPA%20THE%20FIRE.mp4' },
-  { name: 'Victerrace Hotel Dance Bar', url: '/website-assets/commercial%20interior/VECTERRACE%20HOTEL%20DANCE%20BAR%20KOLKATA/VICTERRACE%20KOLKATA.mp4' },
+  {
+    name: 'Original Studio Cycling Video (Default)',
+    url: 'cycle:default',
+    title: 'Unique Graphics',
+    subtitle: 'A continuous look through our signature spaces',
+    buttonText: 'Discuss your project',
+  },
+  {
+    name: 'Rydhum Hotel & Banquet Hall',
+    url: '/website-assets/commercial%20interior/RYDHUM%20HOTEL%20&%20BANQUET%20HALL%20FIROZEPURE%20PUNJAB/RYDHUM%20HOTEL.mp4',
+    title: 'Rydhum Hotel',
+    subtitle: 'Banquet hospitality interiors crafted for grand gatherings in Firozepur',
+    buttonText: 'Plan your venue',
+  },
+  {
+    name: 'Teetro Bar & Restaurant Mohali',
+    url: '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/TETTRO%20MOHALI.mp4',
+    title: 'Teetro Mohali',
+    subtitle: 'Night dining and bar atmosphere for Chandigarh’s nightlife corridor',
+    buttonText: 'Start a commercial brief',
+  },
+  {
+    name: 'Smart City Society Walkthrough',
+    url: '/website-assets/architecture/SMART%20CITY%20SOCITY%20BANUR/WhatsApp%20Video%202025-07-03%20at%2019.14.48.mp4',
+    title: 'Smart City Banur',
+    subtitle: 'Architectural flyover of a master-planned residential society',
+    buttonText: 'Explore architecture',
+  },
+  {
+    name: 'Pushpa The Fire Dance Bar',
+    url: '/website-assets/commercial%20interior/PUSHPA%20THE%20FIRE%20DANCE%20BAR%20KOLKATA/PUSHPA%20THE%20FIRE.mp4',
+    title: 'Pushpa The Fire',
+    subtitle: 'High-energy dance bar interiors with cinematic lighting in Kolkata',
+    buttonText: 'Discuss nightlife design',
+  },
+  {
+    name: 'Victerrace Hotel Dance Bar',
+    url: '/website-assets/commercial%20interior/VECTERRACE%20HOTEL%20DANCE%20BAR%20KOLKATA/VICTERRACE%20KOLKATA.mp4',
+    title: 'Victerrace Kolkata',
+    subtitle: 'Hotel lounge and dance floor designed for immersive evenings',
+    buttonText: 'Book a consultation',
+  },
 ]
 
+/** Curated stills from existing website/website assets — each with its own admin-editable copy */
 const DEFAULT_IMAGE_PRESETS = [
-  { name: 'Greenwood Avenue Mullanpur', url: '/website-assets/architecture/Greenwood%20Avenue%20Ferozepur%20Road%20Mullanpur/v1.jpg' },
-  { name: 'Neo Classic Villa Bijnor', url: '/website-assets/INTERIOR/NEO%20CLASSIC%20VILLA%20INTERIOR%20BIJNOR/V.png' },
-  { name: 'Teetro Bar & Restaurant Mohali', url: '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/2a52ad1e-4050-4783-b269-36dcd2bb72b0.png' },
-  { name: 'The Romania Banquet Hall', url: '/website-assets/architecture/The%20Romania%20-%20Luxury%20Wedding%20Spaces%20BANQUET%20HALL/Golden%20Arch%20Banquet%20Hall%20at%20Night-6.png' },
-  { name: 'Modern Living Room Interior', url: '/website-assets/INTERIOR/INTERIOR%20MODERN/LIVING%20ROOM/A1.jpg' },
+  {
+    name: 'Greenwood Avenue Mullanpur',
+    url: '/website-assets/architecture/Greenwood%20Avenue%20Ferozepur%20Road%20Mullanpur/v1.jpg',
+    title: 'Greenwood Avenue',
+    subtitle: 'Street-facing residences along Ferozepur Road, Mullanpur',
+    buttonText: 'View residential work',
+  },
+  {
+    name: 'Neo Classic Villa Interior',
+    url: '/website-assets/INTERIOR/NEO%20CLASSIC%20VILLA%20INTERIOR%20BIJNOR/V.png',
+    title: 'Neo Classic Villa',
+    subtitle: 'Ivory volumes, brass detail, and calm luxury in Bijnor',
+    buttonText: 'Design my interior',
+  },
+  {
+    name: 'Teetro Bar & Restaurant Mohali',
+    url: '/website-assets/commercial%20interior/TEETRO%20BAR%20&%20RESTURANT%20MOHALI%2079%20CHANDIGARH/2a52ad1e-4050-4783-b269-36dcd2bb72b0.png',
+    title: 'Teetro Dining',
+    subtitle: 'Warm commercial hospitality interiors for Mohali 79',
+    buttonText: 'Start a commercial brief',
+  },
+  {
+    name: 'The Romania Banquet Hall',
+    url: '/website-assets/architecture/The%20Romania%20-%20Luxury%20Wedding%20Spaces%20BANQUET%20HALL/Golden%20Arch%20Banquet%20Hall%20at%20Night-6.png',
+    title: 'Romania Banquet',
+    subtitle: 'Golden-arch wedding halls made for unforgettable nights',
+    buttonText: 'Plan a celebration space',
+  },
+  {
+    name: 'Modern Living Room',
+    url: '/website-assets/INTERIOR/INTERIOR%20MODERN/LIVING%20ROOM/A1.jpg',
+    title: 'Modern Living',
+    subtitle: 'Open-plan living rooms with light, texture, and quiet luxury',
+    buttonText: 'Transform my living room',
+  },
+  {
+    name: 'Al Rehman Tower Kolkata',
+    url: '/website-assets/architecture/AL%20REHMAN%20TOWER%20KOLKATA/7e4f4312-846d-4e35-9f2b-af632b7dfc0a.png',
+    title: 'Al Rehman Tower',
+    subtitle: 'Landmark tower architecture rising over Kolkata',
+    buttonText: 'Discuss a tower project',
+  },
+  {
+    name: 'Automotive Gallery',
+    url: '/website-assets/architecture/AUTOMOTIVE%20GALLERY/9ea0e852-0904-49c5-b948-f8504d0ea7fb.png',
+    title: 'Automotive Gallery',
+    subtitle: 'Showroom architecture built to display prestige cars',
+    buttonText: 'Design a showroom',
+  },
+  {
+    name: 'Classic Exterior Ludhiana',
+    url: '/website-assets/architecture/CLASSIC%20EXTERIOR%20LUDHIANA/199320db-2528-4a9e-b16a-8d800ece4a8a.png',
+    title: 'Classic Ludhiana',
+    subtitle: 'Timeless elevations with stone, proportion, and presence',
+    buttonText: 'Explore exteriors',
+  },
+  {
+    name: 'Contemporary Exterior',
+    url: '/website-assets/architecture/contemporary%20exterior%20house%20design/10d48961-d802-43f9-a894-8581378ffa82.png',
+    title: 'Contemporary Home',
+    subtitle: 'Clean lines and modern massing for today’s residences',
+    buttonText: 'Build my home',
+  },
+  {
+    name: 'Grand Dior Resorts Moga',
+    url: '/website-assets/architecture/Grand%20Dior%20Resorts%20MOGA/05a1c911-a5f8-4c21-8800-3b85867f147e%20(1).png',
+    title: 'Grand Dior Resorts',
+    subtitle: 'Resort architecture for leisure and hospitality in Moga',
+    buttonText: 'Plan a resort',
+  },
+  {
+    name: 'G S Street Market',
+    url: '/website-assets/architecture/G%20S%20STREET%20MARKET/076fc39d-c3b1-48a3-a1df-4abaa5bbf7c1.png',
+    title: 'G S Street Market',
+    subtitle: 'Retail architecture shaped for busy commercial streets',
+    buttonText: 'Design retail space',
+  },
+  {
+    name: 'Classic Luxury Living',
+    url: '/website-assets/INTERIOR/CLASSIC%20LUXURY%20LIVING/a88db789-1058-48e8-b9e2-f78410f22367.png',
+    title: 'Classic Luxury Living',
+    subtitle: 'Sage, travertine, and brass interiors with lasting calm',
+    buttonText: 'Enquire about interiors',
+  },
 ]
+
+function curatedCopyForUrl(url) {
+  const hit =
+    DEFAULT_IMAGE_PRESETS.find((p) => p.url === url) ||
+    DEFAULT_VIDEO_PRESETS.find((p) => p.url === url)
+  return hit || null
+}
+
+function isGenericTitle(title) {
+  const t = String(title || '').trim()
+  return !t || t === GENERIC_BANNER_TITLE
+}
+
+function isGenericSubtitle(subtitle) {
+  const s = String(subtitle || '').trim()
+  return !s || s === GENERIC_BANNER_SUBTITLE
+}
 
 function withBannerPresets(config) {
-  const fill = (preset) => ({
-    title: preset.title || config?.title || 'Unique Graphics',
-    subtitle: preset.subtitle || config?.subtitle || 'Leading international bureau for premium architectural and interior design',
-    buttonText: preset.buttonText || config?.buttonText || 'Discuss your project',
-    buttonLink: preset.buttonLink || config?.buttonLink || '/contacts',
-    name: preset.name || 'Untitled',
-    url: preset.url || '',
-  })
+  const fill = (preset) => {
+    const curated = curatedCopyForUrl(preset.url)
+    return {
+      name: preset.name || curated?.name || 'Untitled',
+      url: preset.url || '',
+      // Only replace copy that is still the shared default — keep admin edits
+      title: isGenericTitle(preset.title)
+        ? curated?.title || preset.name || GENERIC_BANNER_TITLE
+        : preset.title,
+      subtitle: isGenericSubtitle(preset.subtitle)
+        ? curated?.subtitle || GENERIC_BANNER_SUBTITLE
+        : preset.subtitle,
+      buttonText: preset.buttonText || curated?.buttonText || 'Discuss your project',
+      buttonLink: preset.buttonLink || curated?.buttonLink || '/contacts',
+      enabled: preset.enabled !== false,
+    }
+  }
   const videos = Array.isArray(config?.videoPresets) && config.videoPresets.length ? config.videoPresets : DEFAULT_VIDEO_PRESETS
-  const images = Array.isArray(config?.imagePresets) && config.imagePresets.length ? config.imagePresets : DEFAULT_IMAGE_PRESETS
+  let images = Array.isArray(config?.imagePresets) && config.imagePresets.length ? config.imagePresets : DEFAULT_IMAGE_PRESETS
+  // Merge any new curated stills that are missing from a saved admin list
+  const have = new Set(images.map((p) => String(p.url || '')))
+  const extras = DEFAULT_IMAGE_PRESETS.filter((p) => p.url && !have.has(p.url)).map((p) => ({
+    ...p,
+    enabled: true,
+  }))
+  if (extras.length) images = [...images, ...extras]
   return {
     ...config,
     videoPresets: videos.map(fill),
@@ -377,15 +534,35 @@ export default function AdminPage() {
     try {
       const res = await fetch(`${API_BASE_URL}/blogs/settings/hero`)
       const result = await res.json()
+      const localRaw = localStorage.getItem('ug_homepage_hero_config')
+      let local = null
+      try { local = localRaw ? JSON.parse(localRaw) : null } catch { local = null }
       if (result.success && result.data) {
-        const localRaw = localStorage.getItem('ug_homepage_hero_config')
-        let local = null
-        try { local = localRaw ? JSON.parse(localRaw) : null } catch { local = null }
         const remote = withBannerPresets(result.data)
         const keepLocal = local?.updatedAt && (!remote.updatedAt || local.updatedAt >= remote.updatedAt)
         const next = keepLocal ? withBannerPresets(local) : remote
         setHeroBannerConfig(next)
         localStorage.setItem('ug_homepage_hero_config', JSON.stringify(next))
+        window.dispatchEvent(new Event('ug_hero_updated'))
+      } else if (local) {
+        const next = withBannerPresets(local)
+        setHeroBannerConfig(next)
+        localStorage.setItem('ug_homepage_hero_config', JSON.stringify(next))
+      } else {
+        const next = withBannerPresets({
+          title: 'Unique Graphics',
+          subtitle: 'Leading international bureau for premium architectural and interior design',
+          buttonText: 'Discuss your project',
+          buttonLink: '/contacts',
+          mediaType: 'image',
+          mediaUrl: DEFAULT_IMAGE_PRESETS[0].url,
+          videoPresets: DEFAULT_VIDEO_PRESETS,
+          imagePresets: DEFAULT_IMAGE_PRESETS,
+          updatedAt: Date.now(),
+        })
+        setHeroBannerConfig(next)
+        localStorage.setItem('ug_homepage_hero_config', JSON.stringify(next))
+        window.dispatchEvent(new Event('ug_hero_updated'))
       }
     } catch { }
   }
@@ -454,7 +631,7 @@ export default function AdminPage() {
     reader.readAsDataURL(file)
   }
 
-  // Dynamic Global Projects & 32 Countries Section State
+  // Dynamic Global Projects & Countries Section State
   const [projectsConfig, setProjectsConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('ug_homepage_projects_config')
@@ -514,7 +691,7 @@ export default function AdminPage() {
           setProjectsConfig(merged)
           localStorage.setItem('ug_homepage_projects_config', JSON.stringify(data.data))
           window.dispatchEvent(new Event('ug_projects_updated'))
-          showToast('Global Projects (32 Countries) & Stats updated live on website!')
+          showToast('Global Projects & Stats updated live on website!')
           setProjectsSectionSaving(false)
           return
         }
@@ -867,13 +1044,23 @@ export default function AdminPage() {
             en: { ...DEFAULT_CLIENTS_CONFIG.en, ...(parsed.clients?.en || {}) },
             brands: sanitizeAdminBrands(parsed.clients?.brands),
           },
-          recognition: {
-            ...DEFAULT_RECOGNITION_CONFIG,
-            ...(parsed.recognition || {}),
-            en: { ...DEFAULT_RECOGNITION_CONFIG.en, ...(parsed.recognition?.en || {}) },
-            ru: { ...DEFAULT_RECOGNITION_CONFIG.ru, ...(parsed.recognition?.ru || {}) },
-            socials: { ...DEFAULT_RECOGNITION_CONFIG.socials, ...(parsed.recognition?.socials || {}) },
-          },
+          recognition: (() => {
+            const recognition = {
+              ...DEFAULT_RECOGNITION_CONFIG,
+              ...(parsed.recognition || {}),
+              en: { ...DEFAULT_RECOGNITION_CONFIG.en, ...(parsed.recognition?.en || {}) },
+              ru: { ...DEFAULT_RECOGNITION_CONFIG.ru, ...(parsed.recognition?.ru || {}) },
+              socials: { ...DEFAULT_RECOGNITION_CONFIG.socials, ...(parsed.recognition?.socials || {}) },
+            }
+            const media = String(recognition.mediaUrl || '')
+            if (
+              !media ||
+              /victerrace|VICTERRACE|TETTRO|TEETRO|\/video\/|11593543|\/assets\/Product/i.test(media)
+            ) {
+              recognition.mediaUrl = DEFAULT_RECOGNITION_MEDIA
+            }
+            return recognition
+          })(),
           expertSteps: {
             ...DEFAULT_EXPERT_STEPS_CONFIG,
             ...(parsed.expertSteps || {}),
@@ -2231,7 +2418,7 @@ export default function AdminPage() {
         >
           {/* Sidebar Brand Header */}
           <div className="shrink-0 pb-4 border-b border-white/[0.08]">
-            <img src="/unique-gold-logo.png" alt="Unique Graphics" className="h-12 w-auto max-w-[160px] object-contain" />
+            <img src="/logonew.png" alt="Unique Graphics" className="h-12 w-auto max-w-[160px] object-contain" />
           </div>
 
           {/* Navigation Menu Links (Scrollable Container for all screen heights) */}
@@ -2287,7 +2474,7 @@ export default function AdminPage() {
 
               </button>
 
-              {/* Tab: 32 Countries & Global Stats */}
+              {/* Tab: Countries & Global Stats */}
               <button
                 type="button"
                 onClick={() => {
@@ -2305,7 +2492,7 @@ export default function AdminPage() {
                     <line x1="2" y1="12" x2="22" y2="12" />
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                   </svg>
-                  <span>32 countries</span>
+                  <span>Projects & Stats</span>
                 </div>
 
               </button>
@@ -2539,7 +2726,7 @@ export default function AdminPage() {
               <h1 className="mt-0.5 text-[22px] font-semibold text-white sm:text-[26px]">
                 {activeTab === 'overview' && 'Dashboard'}
                 {activeTab === 'hero_banner' && 'Home page banner'}
-                {activeTab === 'projects_section' && '32 countries on the home page'}
+                {activeTab === 'projects_section' && 'Projects section on the home page'}
                 {activeTab === 'completed_projects' && 'Project photos'}
                 {activeTab === 'brand_showcase' && 'Clients and awards'}
                 {activeTab === 'about_page' && 'About page'}
@@ -2585,7 +2772,7 @@ export default function AdminPage() {
                   ...getSectionUpdateInfo(
                     'contact_page',
                     'Today • 02:35 PM',
-                    'Contact form narrative, WhatsApp number (+91 98765 43210), input fields, and Nina video reel.'
+                    'Contact form narrative, WhatsApp number (+91 98555 14355), input fields, and Nina video reel.'
                   ),
                   badgeNote: `${inquiries.length} client leads • WhatsApp active`,
                   chips: ['Nina Video Reel', 'WhatsApp API', 'Direct Brief Intake'],
@@ -2618,7 +2805,7 @@ export default function AdminPage() {
                   index: '03',
                   category: 'homepage',
                   targetTab: 'projects_section',
-                  name: '32 countries',
+                  name: 'Projects & Stats',
                   route: '/#portfolio',
                   tag: 'International Footprint',
                   icon: (
@@ -2831,7 +3018,7 @@ export default function AdminPage() {
                   },
                   {
                     id: 'default-3',
-                    sectionName: '32 Countries & Global Stats',
+                    sectionName: 'Projects & Global Stats',
                     time: '15 Oct 2026 • 12:45 PM',
                     detail: 'Re-calibrated metrics for 1,200,000+ sq.m and 28+ international awards.'
                   }
@@ -2993,10 +3180,10 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => {
                             const next = (heroBannerConfig.videoPresets || []).find((item) => item.url && !String(item.url).startsWith('cycle:'))
-                            const mediaUrl = heroBannerConfig.mediaUrl && !/\.(jpg|jpeg|png|webp|gif)$/i.test(heroBannerConfig.mediaUrl)
+                            const mediaUrl = heroBannerConfig.mediaUrl && !/\.(jpg|jpeg|png|webp|gif)$/i.test(heroBannerConfig.mediaUrl) && !String(heroBannerConfig.mediaUrl || '').startsWith('data:image')
                               ? heroBannerConfig.mediaUrl
                               : next?.url || DEFAULT_REAL_HERO_VIDEO
-                            setHeroBannerConfig({
+                            const payload = {
                               ...heroBannerConfig,
                               mediaType: 'video',
                               mediaUrl,
@@ -3004,7 +3191,11 @@ export default function AdminPage() {
                               subtitle: next && mediaUrl === next.url ? next.subtitle : heroBannerConfig.subtitle,
                               buttonText: next && mediaUrl === next.url ? next.buttonText : heroBannerConfig.buttonText,
                               buttonLink: next && mediaUrl === next.url ? next.buttonLink : heroBannerConfig.buttonLink,
-                            })
+                              updatedAt: Date.now(),
+                            }
+                            setHeroBannerConfig(payload)
+                            localStorage.setItem('ug_homepage_hero_config', JSON.stringify(payload))
+                            window.dispatchEvent(new Event('ug_hero_updated'))
                           }}
                           className={`flex items-center justify-center gap-2.5 p-3.5 rounded-xl border text-[12px] font-bold tracking-wider uppercase transition-all cursor-pointer ${heroBannerConfig.mediaType === 'video'
                             ? 'border-[#e3943f] bg-[#e3943f]/15 text-[#e3943f] shadow-lg shadow-[#e3943f]/10'
@@ -3021,11 +3212,11 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            const next = (heroBannerConfig.imagePresets || []).find((item) => item.url)
-                            const mediaUrl = /\.(jpg|jpeg|png|webp|gif)$/i.test(heroBannerConfig.mediaUrl || '')
+                            const next = (heroBannerConfig.imagePresets || []).find((item) => item.url && (/\.(jpg|jpeg|png|webp|gif)$/i.test(item.url) || String(item.url).startsWith('data:image')))
+                            const mediaUrl = /\.(jpg|jpeg|png|webp|gif)$/i.test(heroBannerConfig.mediaUrl || '') || String(heroBannerConfig.mediaUrl || '').startsWith('data:image')
                               ? heroBannerConfig.mediaUrl
                               : next?.url || '/hero.jpg'
-                            setHeroBannerConfig({
+                            const payload = {
                               ...heroBannerConfig,
                               mediaType: 'image',
                               mediaUrl,
@@ -3033,7 +3224,13 @@ export default function AdminPage() {
                               subtitle: next && mediaUrl === next.url ? (next.subtitle || heroBannerConfig.subtitle) : heroBannerConfig.subtitle,
                               buttonText: next && mediaUrl === next.url ? (next.buttonText || heroBannerConfig.buttonText) : heroBannerConfig.buttonText,
                               buttonLink: next && mediaUrl === next.url ? (next.buttonLink || heroBannerConfig.buttonLink) : heroBannerConfig.buttonLink,
-                            })
+                              updatedAt: Date.now(),
+                            }
+                            setHeroBannerConfig(payload)
+                            // Apply Photo mode to the live site immediately (Save still publishes to API)
+                            localStorage.setItem('ug_homepage_hero_config', JSON.stringify(payload))
+                            window.dispatchEvent(new Event('ug_hero_updated'))
+                            showToast('Photo mode on — press Save to publish permanently.')
                           }}
                           className={`flex items-center justify-center gap-2.5 p-3.5 rounded-xl border text-[12px] font-bold tracking-wider uppercase transition-all cursor-pointer ${heroBannerConfig.mediaType === 'image'
                             ? 'border-[#e3943f] bg-[#e3943f]/15 text-[#e3943f] shadow-lg shadow-[#e3943f]/10'
@@ -3081,6 +3278,7 @@ export default function AdminPage() {
                                 subtitle: '',
                                 buttonText: 'Discuss your project',
                                 buttonLink: '/contacts',
+                                enabled: true,
                               })
                               setHeroBannerConfig({ ...heroBannerConfig, [listKey]: list })
                               setEditingPreset(`${listKey}-${list.length - 1}`)
@@ -3090,43 +3288,88 @@ export default function AdminPage() {
                             Add banner
                           </button>
                         </div>
+                        <p className="text-[11px] text-white/40">Only <span className="text-emerald-400">Enabled</span> banners show on the home page.</p>
                         <div className="space-y-2">
                           {(heroBannerConfig.mediaType === 'video' ? heroBannerConfig.videoPresets : heroBannerConfig.imagePresets).map((preset, index) => {
                             const listKey = heroBannerConfig.mediaType === 'video' ? 'videoPresets' : 'imagePresets'
                             const open = editingPreset === `${listKey}-${index}`
+                            const isEnabled = preset.enabled !== false
+                            const persistList = (list, extra = {}) => {
+                              const payload = {
+                                ...heroBannerConfig,
+                                [listKey]: list,
+                                updatedAt: Date.now(),
+                                ...extra,
+                              }
+                              // If active banner was disabled, jump to first still-enabled one
+                              const activeStillOn = list.some(
+                                (item) => item.url === payload.mediaUrl && item.enabled !== false && item.url
+                              )
+                              if (!activeStillOn) {
+                                const firstOn = list.find((item) => item.enabled !== false && item.url && !String(item.url).startsWith('cycle:'))
+                                if (firstOn) {
+                                  payload.mediaUrl = firstOn.url
+                                  payload.title = firstOn.title || payload.title
+                                  payload.subtitle = firstOn.subtitle || payload.subtitle
+                                  payload.buttonText = firstOn.buttonText || payload.buttonText
+                                  payload.buttonLink = firstOn.buttonLink || payload.buttonLink
+                                }
+                              }
+                              setHeroBannerConfig(payload)
+                              localStorage.setItem('ug_homepage_hero_config', JSON.stringify(payload))
+                              window.dispatchEvent(new Event('ug_hero_updated'))
+                            }
                             const updatePreset = (patch) => {
                               const list = [...(heroBannerConfig[listKey] || [])]
                               const next = { ...list[index], ...patch }
                               list[index] = next
                               const isActive = heroBannerConfig.mediaUrl === preset.url || heroBannerConfig.mediaUrl === next.url
-                              setHeroBannerConfig({
-                                ...heroBannerConfig,
-                                [listKey]: list,
-                                ...(isActive
-                                  ? {
-                                      mediaUrl: next.url,
-                                      title: next.title,
-                                      subtitle: next.subtitle,
-                                      buttonText: next.buttonText,
-                                      buttonLink: next.buttonLink,
-                                    }
-                                  : {}),
-                              })
+                              persistList(list, isActive
+                                ? {
+                                    mediaUrl: next.url,
+                                    title: next.title,
+                                    subtitle: next.subtitle,
+                                    buttonText: next.buttonText,
+                                    buttonLink: next.buttonLink,
+                                  }
+                                : {})
                             }
                             return (
-                              <div key={`${listKey}-${index}`} className="rounded-xl border border-white/10 bg-white/[0.02] p-2">
+                              <div key={`${listKey}-${index}`} className={`rounded-xl border p-2 ${isEnabled ? 'border-white/10 bg-white/[0.02]' : 'border-white/5 bg-black/30 opacity-70'}`}>
                                 <div className="flex items-center gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => setHeroBannerConfig({
-                                      ...heroBannerConfig,
-                                      mediaUrl: preset.url,
-                                      title: preset.title || heroBannerConfig.title,
-                                      subtitle: preset.subtitle || heroBannerConfig.subtitle,
-                                      buttonText: preset.buttonText || heroBannerConfig.buttonText,
-                                      buttonLink: preset.buttonLink || heroBannerConfig.buttonLink,
-                                    })}
-                                    className={`flex-1 rounded-lg px-3 py-1.5 text-left text-[12px] font-semibold cursor-pointer ${heroBannerConfig.mediaUrl === preset.url ? 'bg-[#e3943f] text-black' : 'text-white/80 hover:bg-white/5'}`}
+                                    onClick={() => updatePreset({ enabled: !isEnabled })}
+                                    title={isEnabled ? 'Disable — hide from home banner' : 'Enable — show on home banner'}
+                                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                                      isEnabled
+                                        ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                                        : 'border border-white/10 bg-white/[0.04] text-white/45'
+                                    }`}
+                                  >
+                                    {isEnabled ? 'On' : 'Off'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!isEnabled) {
+                                        showToast('Enable this banner first to show it on the home page.')
+                                        return
+                                      }
+                                      const payload = {
+                                        ...heroBannerConfig,
+                                        mediaUrl: preset.url,
+                                        title: preset.title || heroBannerConfig.title,
+                                        subtitle: preset.subtitle || heroBannerConfig.subtitle,
+                                        buttonText: preset.buttonText || heroBannerConfig.buttonText,
+                                        buttonLink: preset.buttonLink || heroBannerConfig.buttonLink,
+                                        updatedAt: Date.now(),
+                                      }
+                                      setHeroBannerConfig(payload)
+                                      localStorage.setItem('ug_homepage_hero_config', JSON.stringify(payload))
+                                      window.dispatchEvent(new Event('ug_hero_updated'))
+                                    }}
+                                    className={`flex-1 rounded-lg px-3 py-1.5 text-left text-[12px] font-semibold cursor-pointer ${heroBannerConfig.mediaUrl === preset.url && isEnabled ? 'bg-[#e3943f] text-black' : 'text-white/80 hover:bg-white/5'}`}
                                   >
                                     {preset.name || 'Untitled banner'}
                                   </button>
@@ -3135,7 +3378,7 @@ export default function AdminPage() {
                                     onClick={() => {
                                       setHeroBannerConfig({
                                         ...heroBannerConfig,
-                                        mediaUrl: preset.url,
+                                        mediaUrl: preset.url || heroBannerConfig.mediaUrl,
                                         title: preset.title || heroBannerConfig.title,
                                         subtitle: preset.subtitle || heroBannerConfig.subtitle,
                                         buttonText: preset.buttonText || heroBannerConfig.buttonText,
@@ -3255,11 +3498,15 @@ export default function AdminPage() {
                             const next = { ...list[at], ...patch }
                             list[at] = next
                             const isActive = heroBannerConfig.mediaUrl === preset.url
-                            setHeroBannerConfig({
+                            const payload = {
                               ...heroBannerConfig,
                               [listKey]: list,
+                              updatedAt: Date.now(),
                               ...(isActive ? patch : {}),
-                            })
+                            }
+                            setHeroBannerConfig(payload)
+                            localStorage.setItem('ug_homepage_hero_config', JSON.stringify(payload))
+                            window.dispatchEvent(new Event('ug_hero_updated'))
                           }
                           return (
                             <div key={`${preset.name}-${preset.url}`} className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-3">
@@ -3389,14 +3636,14 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* VIEW: PROJECTS (32 COUNTRIES) & GLOBAL ARCHITECTURAL STATS CUSTOMIZER */}
+            {/* VIEW: PROJECTS & GLOBAL ARCHITECTURAL STATS CUSTOMIZER */}
             {activeTab === 'projects_section' && (
               <div className="space-y-6 animate-fade-in">
                 {/* Header with Title, Language Switcher and Quick Action */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
                   <div>
                     <h3 className="text-[18px] font-semibold text-white">
-                      Home page — “Completed projects in 32 countries”
+                      Home page — “Completed projects all over India”
                     </h3>
                     <p className="text-[12.5px] text-white/50 max-w-xl">
                       This is the block on the home page with the gold globe. Change the heading, the short line under it, the button, and the four numbers (area, recommendation, factories, awards).
@@ -3455,7 +3702,7 @@ export default function AdminPage() {
                             type="text"
                             value={projectsConfig[projectsLang]?.title || ''}
                             onChange={(e) => updateCurrentProjectText('title', e.target.value)}
-                            placeholder="e.g. Completed projects in 32 countries"
+                            placeholder="e.g. Completed projects all over India"
                             className="w-full rounded-xl border border-white/10 bg-[#181818] px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#e3943f]"
                           />
                         </div>
@@ -3978,7 +4225,7 @@ export default function AdminPage() {
                             type="text"
                             value={completedProjectsConfig.copy?.[completedLang]?.count || ''}
                             onChange={(e) => updateCompletedCopy('count', e.target.value)}
-                            placeholder="e.g. 650"
+                            placeholder="e.g. crafted to endure"
                             className="w-full rounded-xl border border-[#e3943f]/40 bg-[#181818] px-3.5 py-2.5 text-[13px] font-bold text-[#e3943f] outline-none focus:border-[#e3943f]"
                           />
                         </div>
@@ -5058,15 +5305,43 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        {/* 3. Background Reel Media */}
+                        {/* 3. Background media (image or video) — admin controlled */}
                         <div className="rounded-2xl border border-white/10 bg-[#141414] p-5 space-y-4">
                           <label className="block text-[11px] font-bold tracking-[0.18em] text-[#e3943f] uppercase">
-                            3. Background Video Reel
+                            3. Background Image / Video
                           </label>
+                          <p className="text-[12px] text-white/45">
+                            Pick an existing studio asset, paste a path, or upload a new file. Save to publish on the site.
+                          </p>
+
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {RECOGNITION_MEDIA_PRESETS.map((preset) => {
+                              const active = brandSectionsConfig.recognition?.mediaUrl === preset.url
+                              return (
+                                <button
+                                  key={preset.url}
+                                  type="button"
+                                  onClick={() =>
+                                    setBrandSectionsConfig((prev) => ({
+                                      ...prev,
+                                      recognition: { ...prev.recognition, mediaUrl: preset.url },
+                                    }))
+                                  }
+                                  className={`rounded-xl border px-3 py-2.5 text-left text-[11px] font-semibold transition-all cursor-pointer ${
+                                    active
+                                      ? 'border-[#e3943f] bg-[#e3943f]/15 text-[#e3943f]'
+                                      : 'border-white/10 bg-white/[0.03] text-white/75 hover:border-white/25 hover:text-white'
+                                  }`}
+                                >
+                                  {preset.name}
+                                </button>
+                              )
+                            })}
+                          </div>
 
                           <div className="space-y-2">
                             <label className="block text-[10.5px] font-bold text-white/50 uppercase tracking-wider">
-                              Video Reel File / Path:
+                              Media path or upload:
                             </label>
                             <div className="flex gap-2">
                               <input
@@ -5078,7 +5353,7 @@ export default function AdminPage() {
                                     recognition: { ...prev.recognition, mediaUrl: e.target.value },
                                   }))
                                 }
-                                placeholder="Default: Studio interior showroom reel (leave blank for default)"
+                                placeholder="/website-assets/... or leave blank for default"
                                 className="flex-1 rounded-xl border border-white/10 bg-[#181818] px-3.5 py-2.5 text-[12.5px] text-white outline-none focus:border-[#e3943f]"
                               />
                               <label className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-[11.5px] font-bold tracking-wider text-white uppercase hover:bg-white/[0.1] transition-all cursor-pointer flex items-center gap-2 shrink-0">
@@ -5440,10 +5715,10 @@ export default function AdminPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                             {/* Logo Thumbnail Preview */}
                             <div className="relative group rounded-xl border border-white/10 bg-[#0d0d0d] p-3 flex flex-col items-center justify-center min-h-[140px] text-center">
-                              {brandSectionsConfig.closing?.logoUrl || '/unique-gold-logo.png' ? (
+                              {brandSectionsConfig.closing?.logoUrl || '/logonew.png' ? (
                                 <>
                                   <img
-                                    src={brandSectionsConfig.closing?.logoUrl || '/unique-gold-logo.png'}
+                                    src={brandSectionsConfig.closing?.logoUrl || '/logonew.png'}
                                     alt="Closing Section Logo"
                                     className="max-h-24 max-w-full object-contain drop-shadow-md"
                                   />
@@ -5462,9 +5737,9 @@ export default function AdminPage() {
                                 </label>
                                 <input
                                   type="text"
-                                  value={brandSectionsConfig.closing?.logoUrl || '/unique-gold-logo.png'}
+                                  value={brandSectionsConfig.closing?.logoUrl || '/logonew.png'}
                                   onChange={(e) => updateClosingSetting('logoUrl', e.target.value)}
-                                  placeholder="/unique-gold-logo.png"
+                                  placeholder="/logonew.png"
                                   className="w-full rounded-xl border border-white/10 bg-[#181818] px-3.5 py-2.5 text-[12.5px] font-mono text-white outline-none focus:border-[#e3943f]"
                                 />
                               </div>
@@ -5487,7 +5762,7 @@ export default function AdminPage() {
 
                                 <button
                                   type="button"
-                                  onClick={() => updateClosingSetting('logoUrl', '/unique-gold-logo.png')}
+                                  onClick={() => updateClosingSetting('logoUrl', '/logonew.png')}
                                   className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11.5px] font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
                                 >
                                    Use 3D UG Emblem
@@ -5645,11 +5920,20 @@ export default function AdminPage() {
                       {/* PREVIEW FOR SUB-TAB 3: WORLDWIDE RECOGNITION */}
                       {brandSubTab === 'recognition' && (
                         <div className="rounded-2xl border border-white/10 bg-[#0d0d0d] p-6 relative overflow-hidden text-center space-y-4 min-h-[300px] flex items-center justify-center">
-                          {/* Background Video Reel */}
-                          <LoopVideo
-                            src={brandSectionsConfig.recognition?.mediaUrl || recognitionDefaultReel}
-                            className="absolute inset-0 w-full h-full object-cover"
-                          />
+                          {/\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(
+                            String(brandSectionsConfig.recognition?.mediaUrl || recognitionDefaultReel)
+                          ) || String(brandSectionsConfig.recognition?.mediaUrl || '').startsWith('data:image') ? (
+                            <img
+                              src={brandSectionsConfig.recognition?.mediaUrl || recognitionDefaultReel}
+                              alt=""
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                          ) : (
+                            <LoopVideo
+                              src={brandSectionsConfig.recognition?.mediaUrl || recognitionDefaultReel}
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                          )}
                           <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px]" />
 
                           {/* Glass card mockup */}
@@ -5835,7 +6119,7 @@ export default function AdminPage() {
                               <div className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 flex items-center justify-center rounded-xl bg-black/40 border border-[#e3943f]/20 p-2 relative group">
                                 <div className="pointer-events-none absolute -inset-2 rounded-xl bg-gradient-to-tr from-[#e3943f]/20 to-transparent blur-md opacity-50" />
                                 <img
-                                  src={brandSectionsConfig.closing?.logoUrl || '/unique-gold-logo.png'}
+                                  src={brandSectionsConfig.closing?.logoUrl || '/logonew.png'}
                                   alt="Preview Logo"
                                   className="max-h-full max-w-full object-contain drop-shadow relative z-10"
                                 />
@@ -8220,7 +8504,7 @@ export default function AdminPage() {
         <div className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
-              src="/unique-gold-logo.png"
+              src="/logonew.png"
               alt="Unique Graphics"
               className="h-12 w-auto max-w-[180px] object-contain"
             />

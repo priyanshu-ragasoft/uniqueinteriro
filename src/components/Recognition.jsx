@@ -2,7 +2,38 @@ import { useEffect, useRef, useState } from 'react'
 import { FaInstagram, FaFacebook, FaBehance } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
 import { DEPLOYED_VIDEOS, normalizeProjectVideoUrl } from '../utils/videoUrl'
-const DEFAULT_REEL = DEPLOYED_VIDEOS.victerrace
+
+/** Fresh default — admin can replace anytime (Clients / Recognition tab) */
+export const DEFAULT_RECOGNITION_MEDIA =
+  '/website-assets/architecture/The%20Romania%20-%20Luxury%20Wedding%20Spaces%20BANQUET%20HALL/Golden%20Arch%20Banquet%20Hall%20at%20Night-6.png'
+
+/** Quick picks available in admin (existing website assets only) */
+export const RECOGNITION_MEDIA_PRESETS = [
+  {
+    name: 'Romania Banquet Night',
+    url: DEFAULT_RECOGNITION_MEDIA,
+  },
+  {
+    name: 'Al Rehman Tower',
+    url: '/website-assets/architecture/AL%20REHMAN%20TOWER%20KOLKATA/7e4f4312-846d-4e35-9f2b-af632b7dfc0a.png',
+  },
+  {
+    name: 'Neo Classic Villa Interior',
+    url: '/website-assets/INTERIOR/NEO%20CLASSIC%20VILLA%20INTERIOR%20BIJNOR/V.png',
+  },
+  {
+    name: 'Automotive Gallery',
+    url: '/website-assets/architecture/AUTOMOTIVE%20GALLERY/9ea0e852-0904-49c5-b948-f8504d0ea7fb.png',
+  },
+  {
+    name: 'Rydhum Hotel Video',
+    url: DEPLOYED_VIDEOS.rydhum,
+  },
+  {
+    name: 'Smart City Banur Video',
+    url: DEPLOYED_VIDEOS.smartCity,
+  },
+]
 
 export const DEFAULT_RECOGNITION_CONFIG = {
   en: {
@@ -10,7 +41,7 @@ export const DEFAULT_RECOGNITION_CONFIG = {
     count: '2 000 000',
     text: 'people follow our development on social media',
   },
-  mediaUrl: DEFAULT_REEL,
+  mediaUrl: DEFAULT_RECOGNITION_MEDIA,
   socials: {
     instagram: 'https://www.instagram.com/uniquegraphics.interior/',
     facebook: 'https://www.facebook.com/UniqueGraphics.Interior',
@@ -19,13 +50,51 @@ export const DEFAULT_RECOGNITION_CONFIG = {
   },
 }
 
+function isImageUrl(url) {
+  return (
+    /\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(String(url || '')) ||
+    String(url || '').startsWith('data:image')
+  )
+}
+
+function isLegacyRecognitionMedia(url) {
+  const u = String(url || '')
+  if (!u) return true
+  return (
+    u.includes('/assets/Product') ||
+    u.includes('11593543') ||
+    u.includes('/video/') ||
+    u.includes('victerrace') ||
+    u.includes('VICTERRACE') ||
+    u.includes('TETTRO') ||
+    u.includes('TEETRO')
+  )
+}
+
+function resolveRecognitionMedia(config, src) {
+  const fromConfig = config?.mediaUrl
+  if (fromConfig && !isLegacyRecognitionMedia(fromConfig)) {
+    return isImageUrl(fromConfig) ? fromConfig : normalizeProjectVideoUrl(fromConfig)
+  }
+  if (src && !isLegacyRecognitionMedia(src)) {
+    return isImageUrl(src) ? src : normalizeProjectVideoUrl(src)
+  }
+  return DEFAULT_RECOGNITION_MEDIA
+}
+
 export default function Recognition({ lang = 'en', src }) {
   const [config, setConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('ug_brand_sections_config')
       if (saved) {
         const parsed = JSON.parse(saved)
-        if (parsed.recognition) return parsed.recognition
+        if (parsed.recognition) {
+          const recognition = { ...DEFAULT_RECOGNITION_CONFIG, ...parsed.recognition }
+          if (isLegacyRecognitionMedia(recognition.mediaUrl)) {
+            recognition.mediaUrl = DEFAULT_RECOGNITION_MEDIA
+          }
+          return recognition
+        }
       }
     } catch {}
     return DEFAULT_RECOGNITION_CONFIG
@@ -40,10 +109,17 @@ export default function Recognition({ lang = 'en', src }) {
         const res = await fetch('/api/blogs/settings/brand-sections')
         const data = await res.json()
         if (data.success && data.data?.recognition) {
-          setConfig(data.data.recognition)
+          const recognition = { ...DEFAULT_RECOGNITION_CONFIG, ...data.data.recognition }
+          if (isLegacyRecognitionMedia(recognition.mediaUrl)) {
+            recognition.mediaUrl = DEFAULT_RECOGNITION_MEDIA
+          }
+          setConfig(recognition)
           const saved = localStorage.getItem('ug_brand_sections_config')
           const full = saved ? JSON.parse(saved) : {}
-          localStorage.setItem('ug_brand_sections_config', JSON.stringify({ ...full, recognition: data.data.recognition }))
+          localStorage.setItem(
+            'ug_brand_sections_config',
+            JSON.stringify({ ...full, recognition })
+          )
         }
       } catch {}
     }
@@ -55,7 +131,13 @@ export default function Recognition({ lang = 'en', src }) {
         const saved = localStorage.getItem('ug_brand_sections_config')
         if (saved) {
           const parsed = JSON.parse(saved)
-          if (parsed.recognition) setConfig(parsed.recognition)
+          if (parsed.recognition) {
+            const recognition = { ...DEFAULT_RECOGNITION_CONFIG, ...parsed.recognition }
+            if (isLegacyRecognitionMedia(recognition.mediaUrl)) {
+              recognition.mediaUrl = DEFAULT_RECOGNITION_MEDIA
+            }
+            setConfig(recognition)
+          }
         }
       } catch {}
     }
@@ -68,17 +150,16 @@ export default function Recognition({ lang = 'en', src }) {
     }
   }, [])
 
+  const text = config?.en || DEFAULT_RECOGNITION_CONFIG.en
+  const backgroundMedia = resolveRecognitionMedia(config, src)
+  const showImage = isImageUrl(backgroundMedia)
+
   useEffect(() => {
     const node = video.current
-    if (!node) return
+    if (!node || showImage) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     node.play().catch(() => {})
-  }, [])
-
-  const text = config?.en || DEFAULT_RECOGNITION_CONFIG.en
-  const isOldMedia = (u) => !u || String(u).includes('/assets/Product') || String(u).includes('11593543') || String(u).includes('/video/')
-  const rawBackgroundMedia = !isOldMedia(config?.mediaUrl) ? config.mediaUrl : (src && !isOldMedia(src) ? src : DEFAULT_REEL)
-  const backgroundMedia = normalizeProjectVideoUrl(rawBackgroundMedia)
+  }, [backgroundMedia, showImage])
 
   const socialLinks = [
     { name: 'Instagram', Icon: FaInstagram, url: config?.socials?.instagram || DEFAULT_RECOGNITION_CONFIG.socials.instagram },
@@ -90,17 +171,26 @@ export default function Recognition({ lang = 'en', src }) {
   return (
     <section className="bg-[#141414] px-4 py-8 text-white sm:px-8 lg:px-10 lg:py-12">
       <div className="relative mx-auto min-h-[460px] max-w-[1180px] overflow-hidden rounded-[28px] sm:min-h-[520px]">
-        <video
-          ref={video}
-          src={backgroundMedia}
-          poster="/website-assets/architecture/AUTOMOTIVE%20GALLERY/9ea0e852-0904-49c5-b948-f8504d0ea7fb.png"
-          muted
-          loop
-          playsInline
-          autoPlay
-          preload="auto"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        {showImage ? (
+          <img
+            src={backgroundMedia}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <video
+            ref={video}
+            key={backgroundMedia}
+            src={backgroundMedia}
+            poster={DEFAULT_RECOGNITION_MEDIA}
+            muted
+            loop
+            playsInline
+            autoPlay
+            preload="auto"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-black/40" />
         <div className="relative flex min-h-[460px] items-center justify-center px-5 py-16 sm:min-h-[520px]">
           <div className="w-full max-w-[460px] rounded-[18px] bg-black/60 px-8 py-8 text-center backdrop-blur-[4px] border border-white/10 sm:px-10 sm:py-9 shadow-2xl">

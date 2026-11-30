@@ -5,32 +5,129 @@ import { getStoredPortfolioConfig } from './portfolioConfig'
 import { flattenPortfolioProjects, getStoredPortfolioTree } from './portfolioTree'
 import { normalizeProjectVideoUrl } from '../utils/videoUrl'
 
+/** Same 3 disciplines as Portfolio nav */
 export const categories = {
   en: [
-    ['all', 'All Projects'],
-    ['architecture', 'Architecture'],
-    ['commercial', 'Commercial'],
-    ['banquet', 'Banquet Halls'],
-    ['bars-clubs', 'Bars & Night Clubs'],
-    ['interior', 'Residential Interior'],
-    ['office', 'Corporate Offices'],
+    ['architecture', 'Architectural Design'],
+    ['interior', 'Interior Design'],
+    ['commercial', 'Commercial Design'],
   ],
 }
 
+const PORTFOLIO_CATS = new Set(['architecture', 'interior', 'commercial'])
+
+/** Map legacy sub-filters (banquet, bars, office, all) onto portfolio cats */
+export function resolveProjectCategory(project, fallback = 'architecture') {
+  const raw = String(project?.cat || fallback || 'architecture').toLowerCase().trim()
+  if (PORTFOLIO_CATS.has(raw)) return raw
+  if (raw === 'all') return 'architecture'
+  if (
+    raw === 'banquet' ||
+    raw === 'bars-clubs' ||
+    raw === 'office' ||
+    raw === 'commercial-design' ||
+    raw === 'commercial-interiors'
+  ) {
+    return 'commercial'
+  }
+  if (raw === 'architectural-design' || raw === 'architectural' || raw.startsWith('arch')) {
+    return 'architecture'
+  }
+  if (raw === 'interior-design' || raw === 'residential' || raw.startsWith('interior')) {
+    return 'interior'
+  }
+  const id = String(project?.id || '')
+  if (id.startsWith('arch-')) return 'architecture'
+  if (id.startsWith('interior-')) return 'interior'
+  if (id.startsWith('comm-') || id.startsWith('commercial-')) return 'commercial'
+  return PORTFOLIO_CATS.has(fallback) ? fallback : 'architecture'
+}
+
+const TITLE_KEEP_WORDS = new Set([
+  'HOUSE', 'DESIGN', 'HOTEL', 'BAR', 'HALL', 'VILLA', 'TOWER', 'COMPLEX', 'RESORT', 'RESORTS',
+  'RESTAURANT', 'RESTURANT', 'SHOWROOM', 'MARKET', 'EXTERIOR', 'INTERIOR', 'CLASSIC', 'CONTEMPORARY',
+  'MODERN', 'LUXURY', 'NEO', 'AND', 'THE', 'OF', 'FOR', 'ROW', 'II', 'KIDSWEAR', 'JEWELLERY',
+  'DANCE', 'BANQUET', 'NIGHT', 'CLUB', 'SWEET', 'APARTMENT', 'GALLERY', 'OFFICE', 'SOCIETY',
+  'CITY', 'SMART', 'STREET', 'GREEN', 'WOOD', 'GREENWOOD', 'AL', 'REHMAN', 'BAWA', 'DARK',
+  'HIGH', 'METRO', 'PARIS', 'PUSHPA', 'SEVEN', 'HEAVEN', 'TEETRO', 'VECTERRACE', 'RYDHUM',
+  'SOUTH', 'SUNVIEW', '4BHK', 'BHK', 'COMMERCIAL', 'ENTERTAINMENT', 'AUTOMOTIVE', 'PRIVATE',
+  'RESIDENCE', 'FACADE', 'WEDDING', 'SPACES', 'NEW', 'AREA', 'SALT', 'LAKE', 'FIRE', '2',
+])
+
+/** Strip place names from titlePre when they already appear in location (fixes admin/API overrides). */
+export function stripDuplicateLocationFromTitlePre(titlePre, location) {
+  let pre = String(titlePre || '').trim()
+  if (!pre) return pre
+  const locRaw = String(location || '').replace(/^IN\s+/i, '').trim()
+  if (!locRaw) return pre.replace(/\s+IN$/i, '').trim() || pre
+
+  const locTokens = locRaw
+    .toUpperCase()
+    .split(/[^A-Z0-9+-]+/)
+    .map((t) => t.trim())
+    .filter((t) => t && t !== 'IN' && t !== 'NCR' && t.length > 1)
+
+  if (!locTokens.length) return pre.replace(/\s+IN$/i, '').trim() || pre
+
+  const phrase = locRaw.replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+  if (phrase) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    // trailing "... NOORPUR BIJNOR"
+    pre = pre.replace(new RegExp(`(?:\\s|,)+${escaped}$`, 'i'), '').trim()
+    // leading "SOUTH GOA ..." / "GOA ..."
+    pre = pre.replace(new RegExp(`^${escaped}(?:\\s|,)+`, 'i'), '').trim()
+  }
+
+  const parts = pre.split(/\s+/).filter(Boolean)
+  let i = parts.length
+  while (i > 0) {
+    const t = parts[i - 1].replace(/[.,]/g, '').toUpperCase()
+    if (t === 'IN') {
+      i -= 1
+      continue
+    }
+    if (TITLE_KEEP_WORDS.has(t) && !locTokens.includes(t)) break
+    if (locTokens.includes(t)) {
+      i -= 1
+      continue
+    }
+    break
+  }
+  // Also strip leading location tokens (e.g. "GOA BAR" + "IN GOA")
+  let start = 0
+  while (start < i) {
+    const t = parts[start].replace(/[.,]/g, '').toUpperCase()
+    if (TITLE_KEEP_WORDS.has(t) && !locTokens.includes(t)) break
+    if (locTokens.includes(t)) {
+      start += 1
+      continue
+    }
+    break
+  }
+  const after = parts.slice(start, i).join(' ').trim().replace(/[,\s]+$/g, '').trim()
+  return after || pre
+}
+
 function mapDisciplineProject(p, defaultCat) {
-  let cat = defaultCat
-  const type = (p.type || '').toLowerCase()
-  const title = (p.titlePre || p.id || '').toLowerCase()
-  if (type.includes('banquet') || title.includes('banquet')) cat = 'banquet'
-  else if (type.includes('bar') || type.includes('club') || title.includes('bar') || title.includes('club')) cat = 'bars-clubs'
-  else if (type.includes('office') || title.includes('office')) cat = 'office'
-  else if (type.includes('tower') || type.includes('landmark') || type.includes('campus') || type.includes('facade') || p.id.startsWith('arch-')) cat = 'architecture'
-  else if (type.includes('interior') || type.includes('living') || type.includes('suite') || p.id.startsWith('interior-')) cat = 'interior'
+  // Keep portfolio's 3 disciplines only (architecture / interior / commercial)
+  const cat = resolveProjectCategory(p, defaultCat)
 
   const scope =
     Array.isArray(p.scope) && p.scope.length
       ? p.scope
       : ['Architectural Design', 'Interior Architecture', '3D Visualization', 'Material Selection']
+
+  const rawLocation = p.location || ''
+  const location =
+    /^IN\s+INDIA$/i.test(String(rawLocation).trim()) || String(rawLocation).trim().toUpperCase() === 'INDIA'
+      ? 'ALL OVER INDIA'
+      : rawLocation
+  const titlePre = stripDuplicateLocationFromTitlePre(p.titlePre || '', location)
+  const rawCountry = String(p.country || '').trim()
+  const country =
+    !rawCountry || /^india$/i.test(rawCountry) ? 'All over India' : rawCountry
+  const rawCity = String(p.city || '').trim()
+  const city = /^india$/i.test(rawCity) ? '' : rawCity
 
   return {
     id: p.id,
@@ -43,12 +140,12 @@ function mapDisciplineProject(p, defaultCat) {
     area: p.area || '',
     type: p.type || '',
     tone: p.tone || '',
-    city: p.city || '',
-    country: p.country || '',
+    city,
+    country,
     badge: p.badge || '',
     award: p.award || '',
-    titlePre: p.titlePre || '',
-    location: p.location || '',
+    titlePre,
+    location,
     titlePost: p.titlePost || '',
     description: p.description || '',
     detail: p.detail || p.description || '',
@@ -69,8 +166,8 @@ function mapDisciplineProject(p, defaultCat) {
     closingButtonLink: p.closingButtonLink || '/contacts',
     en: {
       category: p.type || 'Bespoke Design',
-      title: [p.titlePre, p.location, p.titlePost].filter(Boolean).join(' ') || p.id,
-      summary: p.summary || p.description || ((p.location ? p.location + ' • ' : '') + (p.area || '1 200 m²')),
+      title: [titlePre, location, p.titlePost].filter(Boolean).join(' ') || p.id,
+      summary: p.summary || p.description || ((location ? location + ' • ' : '') + (p.area || '1 200 m²')),
       scope,
       detail: p.detail || p.description || 'Bespoke architectural and interior design project crafted by Unique Graphics®.',
     },
@@ -130,7 +227,7 @@ export function findProject(id) {
       const parsed = JSON.parse(saved)
       if (Array.isArray(parsed.projects)) {
         const found = parsed.projects.find((project) => project.id === id)
-        if (found) return found
+        if (found) return mapDisciplineProject(found, found.cat || 'architecture')
       }
     }
   } catch {}

@@ -17,10 +17,26 @@ function isVideoSrc(src) {
   return /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(String(src || '')) || String(src || '').startsWith('data:video')
 }
 
+function mediaKey(url) {
+  try {
+    return decodeURIComponent(String(url || '').split('?')[0]).replace(/\\/g, '/').toLowerCase()
+  } catch {
+    return String(url || '').split('?')[0].replace(/\\/g, '/').toLowerCase()
+  }
+}
+
 function visibleMedia(images) {
-  return (images || [])
-    .map((src) => normalizeProjectVideoUrl(String(src || '').trim()))
-    .filter(Boolean)
+  const seen = new Set()
+  const out = []
+  for (const raw of images || []) {
+    const src = normalizeProjectVideoUrl(String(raw || '').trim())
+    if (!src) continue
+    const key = mediaKey(src)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(src)
+  }
+  return out
 }
 
 export default function PortfolioCategoryPage({ categorySlug, subcategorySlug = '', lang = 'en' }) {
@@ -60,7 +76,22 @@ export default function PortfolioCategoryPage({ categorySlug, subcategorySlug = 
   const projects = useMemo(() => projectsForPortfolioPage(tree, slug, subSlug), [tree, slug, subSlug])
   const highlights = (page.highlights?.show !== false ? page.highlights?.items : []) || []
   const steps = (page.steps?.show !== false ? page.steps?.items : []) || []
-  const gallery = (page.gallery?.show !== false ? page.gallery?.items : []) || []
+  const gallery = useMemo(() => {
+    const raw = (page.gallery?.show !== false ? page.gallery?.items : []) || []
+    const used = new Set(slides.map((item) => mediaKey(item.src)))
+    const out = []
+    for (const item of raw) {
+      if (item?.published === false) continue
+      const src = normalizeProjectVideoUrl(String(item?.image || '').trim())
+      if (src) {
+        const key = mediaKey(src)
+        if (used.has(key)) continue
+        used.add(key)
+      }
+      out.push(src ? { ...item, image: src } : item)
+    }
+    return out
+  }, [page.gallery, slides])
 
   useEffect(() => {
     setCurrentBanner(0)

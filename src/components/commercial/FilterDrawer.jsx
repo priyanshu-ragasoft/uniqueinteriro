@@ -253,7 +253,7 @@ export default function FilterDrawer({
             </div>
             <input
               type="text"
-              placeholder="Filter by country, city or keyword..."
+              placeholder="Filter by location, city or keyword..."
               value={searchQuery || ''}
               onChange={(e) => onSearchChange(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#1a1a1a] pl-10 pr-9 py-3 text-[12.5px] text-white placeholder-white/35 outline-none transition-all duration-200 hover:border-white/20 focus:border-[#e3943f]/80 focus:bg-[#202020] focus:ring-1 focus:ring-[#e3943f]/30"

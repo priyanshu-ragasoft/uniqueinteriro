@@ -30,10 +30,10 @@ const copy = {
       ['/all-projects', 'Villa'],
       ['/all-projects', 'Office'],
     ],
-    worldwide: 'We work all over the world',
+    worldwide: 'We work all over India',
     facts: [
-      ['/', '32 countries', 'portfolio'],
-      ['/all-projects', '650 completed projects'],
+      ['/', 'All over India', 'portfolio'],
+      ['/all-projects', 'Signature spaces, crafted to endure'],
       ['/', '98% of clients recommend us', 'partner'],
       ['/', '10+ years of practice', 'partner'],
     ],
@@ -44,6 +44,7 @@ const copy = {
       ['/contacts', '3. Receive a tailored offer'],
     ],
     contactLink: 'Contact the studio',
+    email: 'info@uniquegraphics.io',
     brand: 'Unique Graphics',
     rights: '© 2026 Unique Graphics. All rights reserved.',
     privacy: 'Privacy Policy',
@@ -214,6 +215,12 @@ export default function Footer() {
           <p className="text-[34px] leading-none font-medium tracking-[-0.03em] sm:text-[42px]">
             {text.brand}
           </p>
+          <a
+            href={`mailto:${text.email || 'info@uniquegraphics.io'}`}
+            className="mt-4 inline-block text-[14px] text-white/75 transition-colors hover:text-[#e3943f]"
+          >
+            {text.email || 'info@uniquegraphics.io'}
+          </a>
           <p className="mt-8 text-[12px] tracking-[0.14em] uppercase">{text.socialTitle}</p>
           <div className="mt-4 flex items-center gap-3">
             {SOCIAL_LINKS.map(({ name, url, Icon }) => (

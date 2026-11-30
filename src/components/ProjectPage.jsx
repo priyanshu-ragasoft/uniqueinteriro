@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { findProject, projects as allProjects } from '../data/projects'
+import { findProject, projects as allProjects, stripDuplicateLocationFromTitlePre } from '../data/projects'
 import { setStoredPortfolioConfig } from '../data/portfolioConfig'
 import { normalizeProjectVideoUrl } from '../utils/videoUrl'
 
@@ -363,16 +363,25 @@ export default function ProjectPage({ lang, id }) {
     )
   }
 
-  const titlePre = cleanText(project.titlePre || '')
   const titleLocation = cleanText(project.location || '')
+  const titlePre = cleanText(stripDuplicateLocationFromTitlePre(project.titlePre || '', titleLocation || project.location || ''))
   const titlePost = cleanText(project.titlePost || '')
   const title = cleanText(
-    text.title || [titlePre, titleLocation, titlePost].filter(Boolean).join(' ') || 'Project'
+    [titlePre, titleLocation, titlePost].filter(Boolean).join(' ') || text.title || 'Project'
   )
   const category = cleanText(text.category || project.type || 'Project')
   const area = cleanText(project.area || '')
+  const rawCountry = String(project.country || '').trim()
+  const countryLabel = !rawCountry || /^india$/i.test(rawCountry) ? 'All over India' : rawCountry
+  const rawCity = String(project.city || '').trim()
+  const cityLabel = /^india$/i.test(rawCity) ? '' : rawCity
   const locationLine = cleanText(
-    [project.city, project.country].filter(Boolean).join(', ') || project.location || ''
+    [cityLabel, countryLabel].filter(Boolean).join(', ') ||
+      (/^IN\s+INDIA$/i.test(String(project.location || '').trim()) ||
+      /^INDIA$/i.test(String(project.location || '').trim())
+        ? 'ALL OVER INDIA'
+        : project.location) ||
+      ''
   )
   const materials = cleanText(project.tone || '')
   // Hero accepts image OR video (admin may put either in video/image fields)

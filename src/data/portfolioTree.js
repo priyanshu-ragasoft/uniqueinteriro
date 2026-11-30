@@ -5,6 +5,9 @@ import {
   resolveProjectListKey,
   setStoredPortfolioConfig,
 } from './portfolioConfig'
+import { architecturalProjects } from './architecturalProjects'
+import { commercialProjects } from './commercialProjects'
+import { interiorProjects } from './interiorProjects'
 import { emptyPage, isJunkText, slugify, validateServiceTree } from './serviceTree'
 
 export function buildDefaultPortfolioTree() {
@@ -258,7 +261,7 @@ export function buildDefaultPortfolioTree() {
           id: 'int-hl-3',
           title: 'Circadian Smart Lighting Design',
           text: 'Layered warm cove illumination, glare-free architectural downlights, and programmable mood keypads.',
-          image: '/website-assets/INTERIOR/MODERN%20KITCHEN/a1.jpg',
+          image: '/website-assets/INTERIOR/CLASSIC%20LUXURY%20LIVING/Sage%20and%20brass%20neoclassical%20haven-1.png',
         },
       ],
     },
@@ -507,6 +510,102 @@ export function portfolioSubcategoryPath(categoryItem, sub) {
   return `${portfolioCategoryPath(categoryItem)}/${sub.slug}`
 }
 
+function normalizeAssetPath(url) {
+  try {
+    return decodeURIComponent(String(url || '').split('?')[0]).replace(/\\/g, '/')
+  } catch {
+    return String(url || '').split('?')[0].replace(/\\/g, '/')
+  }
+}
+
+/** Folder path without filename, e.g. /website-assets/INTERIOR/NEO CLASSIC... */
+function assetFolderKey(url) {
+  const path = normalizeAssetPath(url)
+  const idx = path.lastIndexOf('/')
+  if (idx <= 0) return ''
+  return path.slice(0, idx)
+}
+
+function mediaSrc(entry) {
+  if (!entry) return ''
+  if (typeof entry === 'string') return entry.trim()
+  return String(entry.src || entry.url || entry.image || '').trim()
+}
+
+function allDisciplineMedia() {
+  const lists = [architecturalProjects, commercialProjects, interiorProjects]
+  const out = []
+  for (const list of lists) {
+    for (const project of list || []) {
+      const candidates = [project.image, ...(Array.isArray(project.gallery) ? project.gallery : [])]
+      for (const entry of candidates) {
+        const src = mediaSrc(entry)
+        if (src && !/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(src)) out.push(src)
+      }
+    }
+  }
+  return out
+}
+
+/** Images from the same project folder (and parent folder if needed) as the hero still */
+function imagesFromSameFolder(primary = '', count = 8) {
+  const primaryNorm = String(primary || '').trim()
+  if (!primaryNorm) return []
+  const folder = assetFolderKey(primaryNorm)
+  if (!folder) return primaryNorm ? [primaryNorm] : []
+
+  const parentFolder = (() => {
+    const parts = folder.split('/')
+    // Keep at least website-assets/<discipline>/<project>
+    if (parts.length <= 3) return folder
+    return parts.slice(0, -1).join('/')
+  })()
+
+  const all = allDisciplineMedia()
+  const exact = []
+  const parent = []
+  for (const src of all) {
+    const key = assetFolderKey(src)
+    if (!key) continue
+    if (key === folder || key.startsWith(`${folder}/`)) {
+      if (!exact.includes(src)) exact.push(src)
+    } else if (key === parentFolder || key.startsWith(`${parentFolder}/`)) {
+      if (!parent.includes(src)) parent.push(src)
+    }
+  }
+
+  const ordered = []
+  const push = (src) => {
+    if (!src || ordered.includes(src)) return
+    ordered.push(src)
+  }
+  push(primaryNorm)
+  exact.forEach(push)
+  if (ordered.length < count) parent.forEach(push)
+  return ordered.slice(0, count)
+}
+
+function relatedHighlightImages(primary = '', count = 6) {
+  const fromFolder = imagesFromSameFolder(primary, count)
+  if (fromFolder.length >= 2) return fromFolder
+  // Last resort: at least keep the primary image
+  const primaryNorm = String(primary || '').trim()
+  return primaryNorm ? [primaryNorm, ...fromFolder.filter((src) => src !== primaryNorm)].slice(0, count) : fromFolder
+}
+
+function galleryAlignedToFolder(gallery, primary) {
+  const folder = assetFolderKey(primary)
+  if (!folder) return galleryHasVisibleImages(gallery)
+  const images = (Array.isArray(gallery) ? gallery : []).map((item) => String(item?.image || '').trim()).filter(Boolean)
+  if (!images.length) return false
+  // At least half the gallery should share the same project folder tree
+  const matched = images.filter((src) => {
+    const key = assetFolderKey(src)
+    return key === folder || key.startsWith(`${folder}/`) || folder.startsWith(`${key}/`)
+  })
+  return matched.length >= Math.ceil(images.length / 2)
+}
+
 export function emptyHighlightDetail(partial = {}) {
   return {
     banner: {
@@ -554,37 +653,192 @@ function highlightDetailHasContent(detail) {
   )
 }
 
+function galleryHasVisibleImages(gallery) {
+  return (Array.isArray(gallery) ? gallery : []).some((item) => String(item?.image || '').trim())
+}
+
+function sectionsHaveMedia(sections) {
+  return (Array.isArray(sections) ? sections : []).some((item) => String(item?.media || '').trim())
+}
+
+/** Fill / realign gallery & sections to the same asset folder as the highlight image */
+export function enrichSparseHighlightDetail(detail, item = {}) {
+  const next = emptyHighlightDetail(detail || {})
+  const title = String(next.banner?.title || item?.title || '').trim()
+  const text = String(next.banner?.subtitle || item?.text || next.intro?.paragraph1 || '').trim()
+  const primary =
+    String(item?.image || '').trim() ||
+    (next.banner.images || []).map((src) => String(src || '').trim()).find(Boolean) ||
+    ''
+  const related = relatedHighlightImages(primary, 8)
+  const folderOk = galleryAlignedToFolder(next.gallery, primary)
+
+  let bannerImages = (next.banner.images || []).map((src) => String(src || '').trim()).filter(Boolean)
+  const bannerFolderOk =
+    !primary ||
+    bannerImages.length === 0 ||
+    bannerImages.every((src) => {
+      const key = assetFolderKey(src)
+      const folder = assetFolderKey(primary)
+      const parent = folder.split('/').slice(0, -1).join('/')
+      return key === folder || key.startsWith(`${folder}/`) || key === parent || key.startsWith(`${parent}/`)
+    })
+
+  if ((!bannerFolderOk || bannerImages.length < 2) && related.length) {
+    // Unique banner slides only
+    const uniqueBanner = []
+    for (const src of related) {
+      if (!src || uniqueBanner.includes(src)) continue
+      uniqueBanner.push(src)
+      if (uniqueBanner.length >= 3) break
+    }
+    next.banner.images = uniqueBanner
+    bannerImages = uniqueBanner
+  } else if (!bannerImages.length && primary) {
+    next.banner.images = [primary, related[1] || '', related[2] || ''].filter(Boolean)
+    bannerImages = [...new Set(next.banner.images.filter(Boolean))]
+    next.banner.images = bannerImages
+  } else {
+    // Dedupe existing banner slots
+    const seen = new Set()
+    bannerImages = bannerImages.filter((src) => {
+      const key = normalizeAssetPath(src)
+      if (!key || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    next.banner.images = bannerImages
+  }
+
+  const bannerKeys = new Set(bannerImages.map((src) => normalizeAssetPath(src)))
+  const notInBanner = (src) => {
+    const key = normalizeAssetPath(src)
+    return key && !bannerKeys.has(key)
+  }
+
+  const sectionsOk =
+    sectionsHaveMedia(next.sections) &&
+    (next.sections || []).every((section) => {
+      const src = String(section?.media || '').trim()
+      if (!src || !primary) return true
+      const key = assetFolderKey(src)
+      const folder = assetFolderKey(primary)
+      const parent = folder.split('/').slice(0, -1).join('/')
+      return key === folder || key.startsWith(`${folder}/`) || key === parent || key.startsWith(`${parent}/`)
+    })
+
+  // Sections: never reuse banner media; no duplicates between sections
+  if ((!sectionsHaveMedia(next.sections) || !sectionsOk) && related.length > 1) {
+    const pool = related.filter(notInBanner)
+    const used = new Set()
+    const sectionMedia = []
+    for (const src of pool) {
+      const key = normalizeAssetPath(src)
+      if (!key || used.has(key)) continue
+      used.add(key)
+      sectionMedia.push(src)
+      if (sectionMedia.length >= 3) break
+    }
+    next.sections = sectionMedia.map((src, index) => ({
+      id: `${item?.id || 'hl'}-sec-${index + 1}`,
+      title: index === 0 ? title || 'Material story' : index === 1 ? 'Spatial atmosphere' : 'Crafted detail',
+      text:
+        index === 0
+          ? text || 'Surfaces, light, and proportion composed as one continuous interior narrative.'
+          : 'Each zone is finished with tactile materials and precise lighting so the room feels considered from every angle.',
+      media: src,
+      caption: '',
+    }))
+  } else if (sectionsHaveMedia(next.sections)) {
+    const used = new Set(bannerKeys)
+    next.sections = (next.sections || [])
+      .map((section) => {
+        const src = String(section?.media || '').trim()
+        const key = normalizeAssetPath(src)
+        if (!src || !key || used.has(key)) return { ...section, media: '' }
+        used.add(key)
+        return { ...section, media: src }
+      })
+      .filter((section) => section.media || section.title || section.text)
+  }
+
+  const sectionKeys = new Set(
+    (next.sections || [])
+      .map((section) => normalizeAssetPath(section?.media || ''))
+      .filter(Boolean)
+  )
+
+  // Gallery: never reuse banner or section media; unique within gallery
+  if ((!galleryHasVisibleImages(next.gallery) || !folderOk) && related.length) {
+    const galleryMedia = []
+    for (const src of related) {
+      const key = normalizeAssetPath(src)
+      if (!key || bannerKeys.has(key) || sectionKeys.has(key)) continue
+      if (galleryMedia.some((item) => normalizeAssetPath(item) === key)) continue
+      galleryMedia.push(src)
+      if (galleryMedia.length >= 6) break
+    }
+    next.gallery = galleryMedia.map((src, index) => ({
+      id: `${item?.id || 'hl'}-gal-${index + 1}`,
+      image: src,
+      caption: index === 0 && title ? title : '',
+    }))
+  } else if (galleryHasVisibleImages(next.gallery)) {
+    const used = new Set([...bannerKeys, ...sectionKeys])
+    next.gallery = (next.gallery || []).filter((item) => {
+      const src = String(item?.image || '').trim()
+      if (!src) return Boolean(item?.caption)
+      const key = normalizeAssetPath(src)
+      if (!key || used.has(key)) return false
+      used.add(key)
+      return true
+    })
+  }
+
+  if (!next.intro?.heading && title) {
+    next.intro = {
+      ...next.intro,
+      show: true,
+      heading: title,
+      paragraph1: next.intro?.paragraph1 || text,
+    }
+  }
+
+  return next
+}
+
 export function migrateHighlightDetail(item) {
-  if (highlightDetailHasContent(item?.detail)) return emptyHighlightDetail(item.detail)
   const title = String(item?.title || '').trim()
   const text = String(item?.text || '').trim()
   const image = String(item?.image || '').trim()
-  const id = item?.id || 'hl'
-  return emptyHighlightDetail({
-    banner: {
-      show: true,
-      label: '',
-      title,
-      accent: 'by Unique Graphics®',
-      subtitle: text,
-      images: [image, '', ''],
-    },
-    intro: {
-      show: true,
-      heading: title,
-      paragraph1: text,
-      paragraph2: '',
-    },
-    sections: [],
-    gallery: [],
-    closing: {
-      show: true,
-      heading: title ? `Continue ${title.toLowerCase()}.` : 'Discuss this space.',
-      paragraph: text || 'Share the site and how the rooms should feel.',
-      buttonLabel: 'Request a consultation',
-      buttonLink: '/contacts',
-    },
-  })
+  const base = highlightDetailHasContent(item?.detail)
+    ? emptyHighlightDetail(item.detail)
+    : emptyHighlightDetail({
+        banner: {
+          show: true,
+          label: '',
+          title,
+          accent: 'by Unique Graphics®',
+          subtitle: text,
+          images: [image, '', ''],
+        },
+        intro: {
+          show: true,
+          heading: title,
+          paragraph1: text,
+          paragraph2: '',
+        },
+        sections: [],
+        gallery: [],
+        closing: {
+          show: true,
+          heading: title ? `Continue ${title.toLowerCase()}.` : 'Discuss this space.',
+          paragraph: text || 'Share the site and how the rooms should feel.',
+          buttonLabel: 'Request a consultation',
+          buttonLink: '/contacts',
+        },
+      })
+  return enrichSparseHighlightDetail(base, item)
 }
 
 function uniqueHighlightSlug(rawSlug, reserved, used) {

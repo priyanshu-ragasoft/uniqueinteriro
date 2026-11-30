@@ -14,8 +14,8 @@ export const STAT_ICONS = {
 
 export const DEFAULT_PROJECTS_CONFIG = {
   en: {
-    title: 'Completed projects in 32 countries',
-    before: 'We have showcasing projects in the distinctive Unique Graphics style around the world ',
+    title: 'Completed projects all over India',
+    before: 'We have showcasing projects in the distinctive Unique Graphics style all over India ',
     accent: 'the most extensive portfolio',
     button: 'Discover portfolio',
     buttonLink: '/all-projects',
