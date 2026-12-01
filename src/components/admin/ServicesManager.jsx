@@ -720,6 +720,32 @@ export default function ServicesManager({
             </div>
           </Field>
 
+          <Field label="Banner subtitle">
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={detail.banner?.subtitle || ''}
+              onChange={(e) => patchDetail({ banner: { ...detail.banner, subtitle: e.target.value } })}
+            />
+          </Field>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Intro heading">
+              <input
+                className={inputClass}
+                value={detail.intro?.heading || ''}
+                onChange={(e) => patchDetail({ intro: { ...detail.intro, heading: e.target.value } })}
+              />
+            </Field>
+            <Field label="Intro paragraph 2">
+              <input
+                className={inputClass}
+                value={detail.intro?.paragraph2 || ''}
+                onChange={(e) => patchDetail({ intro: { ...detail.intro, paragraph2: e.target.value } })}
+              />
+            </Field>
+          </div>
+
           <Field label="Introduction">
             <textarea
               className={inputClass}
@@ -728,6 +754,223 @@ export default function ServicesManager({
               onChange={(e) => patchDetail({ intro: { ...detail.intro, paragraph1: e.target.value } })}
             />
           </Field>
+        </div>
+
+        {/* Content cards shown below banner — e.g. "Workstation atmosphere" */}
+        <div className="space-y-3 rounded-xl border border-white/10 bg-[#111] p-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <div>
+              <h3 className="text-[13px] font-semibold text-white">Content Cards (Sections)</h3>
+              <p className="mt-0.5 text-[11px] text-white/40">
+                These are the title + text + image blocks under the banner (e.g. “Workstation atmosphere”).
+              </p>
+            </div>
+            <button
+              type="button"
+              className="text-[12px] font-medium text-[#e3943f] hover:underline cursor-pointer"
+              onClick={() =>
+                patchDetail({
+                  sections: [
+                    ...(Array.isArray(detail.sections) ? detail.sections : []),
+                    {
+                      id: uid('sec'),
+                      title: '',
+                      text: '',
+                      media: '',
+                      caption: '',
+                      mediaType: 'image',
+                    },
+                  ],
+                })
+              }
+            >
+              + Add Card
+            </button>
+          </div>
+
+          {(Array.isArray(detail.sections) ? detail.sections : []).length === 0 ? (
+            <p className="py-4 text-center text-[12px] text-white/30">No content cards yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {(detail.sections || []).map((section, index) => (
+                <div key={section.id || index} className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-white/40">Card {index + 1}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="text-[11px] text-white/50 hover:text-white disabled:opacity-20 cursor-pointer"
+                        disabled={index === 0}
+                        onClick={() => patchDetail({ sections: move(detail.sections || [], index, -1) })}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="text-[11px] text-white/50 hover:text-white disabled:opacity-20 cursor-pointer"
+                        disabled={index === (detail.sections || []).length - 1}
+                        onClick={() => patchDetail({ sections: move(detail.sections || [], index, 1) })}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                        onClick={() =>
+                          patchDetail({
+                            sections: (detail.sections || []).filter((_, i) => i !== index),
+                          })
+                        }
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    className={inputClass}
+                    placeholder="Card title — e.g. Workstation atmosphere"
+                    value={section.title || ''}
+                    onChange={(e) => {
+                      const sections = [...(detail.sections || [])]
+                      sections[index] = { ...sections[index], title: e.target.value }
+                      patchDetail({ sections })
+                    }}
+                  />
+                  <textarea
+                    className={inputClass}
+                    rows={2}
+                    placeholder="Card text — e.g. Spatial mood, lighting layers..."
+                    value={section.text || ''}
+                    onChange={(e) => {
+                      const sections = [...(detail.sections || [])]
+                      sections[index] = { ...sections[index], text: e.target.value }
+                      patchDetail({ sections })
+                    }}
+                  />
+                  <MediaPicker
+                    label="Card image / video"
+                    src={section.media || ''}
+                    onChange={(url) => {
+                      const sections = [...(detail.sections || [])]
+                      sections[index] = { ...sections[index], media: url }
+                      patchDetail({ sections })
+                    }}
+                    onFile={(file) =>
+                      storeFile(file, (url) => {
+                        const sections = [...(detail.sections || [])]
+                        sections[index] = { ...sections[index], media: url }
+                        patchDetail({ sections })
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-white/10 bg-[#111] p-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <h3 className="text-[13px] font-semibold text-white">Gallery Photos</h3>
+            <button
+              type="button"
+              className="text-[12px] font-medium text-[#e3943f] hover:underline cursor-pointer"
+              onClick={() =>
+                patchDetail({
+                  gallery: [
+                    ...(Array.isArray(detail.gallery) ? detail.gallery : []),
+                    { id: uid('gal'), image: '', caption: '' },
+                  ],
+                })
+              }
+            >
+              + Add Photo
+            </button>
+          </div>
+          {(Array.isArray(detail.gallery) ? detail.gallery : []).length === 0 ? (
+            <p className="py-4 text-center text-[12px] text-white/30">No gallery photos yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {(detail.gallery || []).map((item, index) => (
+                <div key={item.id || index} className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono text-white/40">Photo {index + 1}</span>
+                    <button
+                      type="button"
+                      className="text-[11px] text-red-400 hover:text-red-300 cursor-pointer"
+                      onClick={() =>
+                        patchDetail({
+                          gallery: (detail.gallery || []).filter((_, i) => i !== index),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <MediaPicker
+                    src={item.image || ''}
+                    onChange={(url) => {
+                      const gallery = [...(detail.gallery || [])]
+                      gallery[index] = { ...gallery[index], image: url }
+                      patchDetail({ gallery })
+                    }}
+                    onFile={(file) =>
+                      storeFile(file, (url) => {
+                        const gallery = [...(detail.gallery || [])]
+                        gallery[index] = { ...gallery[index], image: url }
+                        patchDetail({ gallery })
+                      })
+                    }
+                  />
+                  <input
+                    className={inputClass}
+                    placeholder="Caption"
+                    value={item.caption || ''}
+                    onChange={(e) => {
+                      const gallery = [...(detail.gallery || [])]
+                      gallery[index] = { ...gallery[index], caption: e.target.value }
+                      patchDetail({ gallery })
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-white/10 bg-[#111] p-4">
+          <h3 className="text-[13px] font-semibold text-white border-b border-white/10 pb-2">Closing CTA</h3>
+          <Field label="Heading">
+            <input
+              className={inputClass}
+              value={detail.closing?.heading || ''}
+              onChange={(e) => patchDetail({ closing: { ...detail.closing, heading: e.target.value } })}
+            />
+          </Field>
+          <Field label="Paragraph">
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={detail.closing?.paragraph || ''}
+              onChange={(e) => patchDetail({ closing: { ...detail.closing, paragraph: e.target.value } })}
+            />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Button label">
+              <input
+                className={inputClass}
+                value={detail.closing?.buttonLabel || ''}
+                onChange={(e) => patchDetail({ closing: { ...detail.closing, buttonLabel: e.target.value } })}
+              />
+            </Field>
+            <Field label="Button link">
+              <input
+                className={inputClass}
+                value={detail.closing?.buttonLink || ''}
+                onChange={(e) => patchDetail({ closing: { ...detail.closing, buttonLink: e.target.value } })}
+              />
+            </Field>
+          </div>
         </div>
       </div>
     )
@@ -1199,6 +1442,9 @@ export default function ServicesManager({
                             Edit Page Details →
                           </button>
                         </div>
+                        <p className="text-[10.5px] text-white/35">
+                          Open this to edit content cards like “Workstation atmosphere” and their text/images.
+                        </p>
                       </>
                     )}
                   />

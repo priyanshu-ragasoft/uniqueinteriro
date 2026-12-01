@@ -95,20 +95,36 @@ export default function HighlightDetailPage({
       isVideo: isVideoSrc(src),
     }))
   }, [banner.images, highlight?.image])
-  // Below-banner media must not repeat banner slides or each other
+  // Prefer non-banner media below; if a small folder only has banner images, still show them once in sections/gallery
   const uniqueSections = useMemo(() => {
-    const used = new Set(slides.map((item) => mediaKey(item.src)).filter(Boolean))
-    return sections
-      .map((section) => {
-        const src = String(section.media || '').trim()
-        const key = mediaKey(src)
-        if (!src || !key || used.has(key)) {
-          return { ...section, media: '' }
-        }
-        used.add(key)
-        return { ...section, media: src }
-      })
-      .filter((section) => section.media || section.title || section.text)
+    const bannerKeys = new Set(slides.map((item) => mediaKey(item.src)).filter(Boolean))
+    const used = new Set(bannerKeys)
+    const strict = sections.map((section) => {
+      const src = String(section.media || '').trim()
+      const key = mediaKey(src)
+      if (!src || !key || used.has(key)) {
+        return { ...section, media: '' }
+      }
+      used.add(key)
+      return { ...section, media: src }
+    })
+    const strictHasMedia = strict.some((section) => section.media)
+    const sourceHasMedia = sections.some((section) => String(section.media || '').trim())
+    if (!strictHasMedia && sourceHasMedia) {
+      // Sparse folders (2–3 images): keep section media even if it overlaps banner
+      const seen = new Set()
+      return sections
+        .map((section) => {
+          const src = String(section.media || '').trim()
+          const key = mediaKey(src)
+          if (!src || !key) return { ...section, media: '' }
+          if (seen.has(key)) return { ...section, media: '' }
+          seen.add(key)
+          return { ...section, media: src }
+        })
+        .filter((section) => section.media || section.title || section.text)
+    }
+    return strict.filter((section) => section.media || section.title || section.text)
   }, [sections, slides])
 
   const uniqueGallery = useMemo(() => {
@@ -116,12 +132,24 @@ export default function HighlightDetailPage({
       ...slides.map((item) => mediaKey(item.src)).filter(Boolean),
       ...uniqueSections.map((section) => mediaKey(section.media)).filter(Boolean),
     ])
-    return gallery.filter((item) => {
+    const filtered = gallery.filter((item) => {
       const src = String(item?.image || '').trim()
       if (!src) return Boolean(item?.caption)
       const key = mediaKey(src)
       if (!key || used.has(key)) return false
       used.add(key)
+      return true
+    })
+    if (filtered.length || !gallery.some((item) => String(item?.image || '').trim())) return filtered
+    // Fallback: show gallery images that are not already visible in sections
+    const sectionKeys = new Set(uniqueSections.map((section) => mediaKey(section.media)).filter(Boolean))
+    const seen = new Set()
+    return gallery.filter((item) => {
+      const src = String(item?.image || '').trim()
+      if (!src) return Boolean(item?.caption)
+      const key = mediaKey(src)
+      if (!key || sectionKeys.has(key) || seen.has(key)) return false
+      seen.add(key)
       return true
     })
   }, [gallery, slides, uniqueSections])

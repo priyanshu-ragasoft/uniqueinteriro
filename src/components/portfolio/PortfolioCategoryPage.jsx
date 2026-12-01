@@ -5,6 +5,7 @@ import {
   portfolioCategoryPath,
   portfolioGalleryPath,
   portfolioHighlightPath,
+  portfolioSubcategoryPath,
   projectsForPortfolioPage,
 } from '../../data/portfolioTree'
 import { getStoredPortfolioConfig, setStoredPortfolioConfig } from '../../data/portfolioConfig'
@@ -75,6 +76,10 @@ export default function PortfolioCategoryPage({ categorySlug, subcategorySlug = 
   const slides = useMemo(() => visibleMedia(banner.images).map((src, i) => ({ id: i + 1, src, isVideo: isVideoSrc(src) })), [banner.images])
   const projects = useMemo(() => projectsForPortfolioPage(tree, slug, subSlug), [tree, slug, subSlug])
   const highlights = (page.highlights?.show !== false ? page.highlights?.items : []) || []
+  const collectionCards =
+    match?.kind === 'category'
+      ? (match.category?.subcategories || []).filter((item) => item?.published !== false)
+      : []
   const steps = (page.steps?.show !== false ? page.steps?.items : []) || []
   const gallery = useMemo(() => {
     const raw = (page.gallery?.show !== false ? page.gallery?.items : []) || []
@@ -234,6 +239,46 @@ export default function PortfolioCategoryPage({ categorySlug, subcategorySlug = 
             {intro.heading ? <h2 className="text-[28px] font-medium tracking-tight sm:text-[38px]">{intro.heading}</h2> : null}
             {intro.paragraph1 ? <p className="mt-6 text-[16px] leading-relaxed text-white/80">{intro.paragraph1}</p> : null}
             {intro.paragraph2 ? <p className="mt-4 text-[16px] leading-relaxed text-white/80">{intro.paragraph2}</p> : null}
+          </div>
+        </section>
+      ) : null}
+
+      {collectionCards.length ? (
+        <section className="mx-auto max-w-[1600px] px-6 pt-16 sm:px-10 lg:px-16">
+          <div className="mb-6 max-w-[720px]">
+            <p className="text-[12px] tracking-[0.18em] text-[#e3943f] uppercase">Collections</p>
+            <h2 className="mt-2 text-[28px] font-medium tracking-tight sm:text-[34px]">Explore by space</h2>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {collectionCards.map((item) => {
+              const cover =
+                item.menuImage ||
+                item.page?.banner?.images?.find(Boolean) ||
+                item.page?.highlights?.items?.[0]?.image ||
+                ''
+              const href = portfolioSubcategoryPath(match.category, item)
+              return (
+                <a
+                  key={item.id || item.slug}
+                  href={href}
+                  className="cursor-pointer rounded-[20px] border border-white/10 bg-[#161616] p-4 text-left transition hover:border-[#e3943f]/50"
+                >
+                  {cover ? (
+                    isVideoSrc(cover) ? (
+                      <video src={cover} muted loop playsInline autoPlay className="pointer-events-none aspect-[16/10] w-full rounded-[14px] object-cover" />
+                    ) : (
+                      <img src={cover} alt="" className="pointer-events-none aspect-[16/10] w-full rounded-[14px] object-cover" />
+                    )
+                  ) : (
+                    <div className="aspect-[16/10] w-full rounded-[14px] bg-white/5" />
+                  )}
+                  {item.name ? <h3 className="mt-4 text-[17px] font-bold">{item.name}</h3> : null}
+                  {item.menuDescription ? (
+                    <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-white/70">{item.menuDescription}</p>
+                  ) : null}
+                </a>
+              )
+            })}
           </div>
         </section>
       ) : null}

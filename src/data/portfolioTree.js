@@ -10,6 +10,591 @@ import { commercialProjects } from './commercialProjects'
 import { interiorProjects } from './interiorProjects'
 import { emptyPage, isJunkText, slugify, validateServiceTree } from './serviceTree'
 
+/** Encode website-assets path segments (spaces / unicode safe). */
+function websiteAsset(...parts) {
+  return `/website-assets/${parts.map((part) => encodeURIComponent(String(part || ''))).join('/')}`
+}
+
+/**
+ * Build an Office-style collection subcategory:
+ * /<category>/<slug> with room cards (highlights) from asset folders.
+ * Admin can edit titles/images/sections freely after save.
+ * def.assetPrefix: 'commercial interior' | 'INTERIOR'
+ */
+export function buildCommercialCollectionSubcategory(def = {}) {
+  const id = String(def.id || def.slug || 'collection')
+  const slug = String(def.slug || id)
+  const name = String(def.name || slug)
+  const assetRoot = String(def.assetRoot || '')
+  const assetPrefix = String(def.assetPrefix || 'commercial interior')
+  const label = String(def.label || 'COMMERCIAL INTERIORS')
+  const rooms = Array.isArray(def.rooms) ? def.rooms : []
+  const zoneBlurb =
+    def.zoneBlurb ||
+    'Every zone is planned for brand expression, guest comfort, and day-to-day operational clarity.'
+  const defaultRoomText =
+    def.defaultRoomText ||
+    ((roomTitle) =>
+      `${roomTitle} interiors designed for guest flow, brand atmosphere, and lasting material quality.`)
+
+  const highlights = rooms.map((room) => {
+    const roomId = room.id || `${id}-${room.slug || slugify(room.title || room.folder)}`
+    const roomSlug = room.slug || slugify(room.title || room.folder || roomId)
+    const roomTitle = room.title || room.folder || roomSlug
+    const roomText = room.text || defaultRoomText(roomTitle)
+    const images = (room.files || []).map((file) =>
+      websiteAsset(assetPrefix, assetRoot, room.folder, file)
+    )
+    const cover = images[0] || ''
+    const below = images.slice(1)
+    const sectionSources = below.length ? below : images.slice(0, 1)
+    return {
+      id: roomId,
+      slug: roomSlug,
+      title: roomTitle,
+      text: roomText,
+      image: cover,
+      published: true,
+      detail: {
+        banner: {
+          show: true,
+          label,
+          title: roomTitle,
+          accent: 'by Unique Graphics®',
+          subtitle: roomText,
+          images: cover ? [cover] : [],
+        },
+        intro: {
+          show: true,
+          heading: `${roomTitle} — ${name}`,
+          paragraph1: roomText,
+          paragraph2: zoneBlurb,
+        },
+        sections: sectionSources.map((src, i) => ({
+          id: `${roomId}-sec-${i + 1}`,
+          title: i === 0 ? `${roomTitle} atmosphere` : `${roomTitle} detailing`,
+          text:
+            i === 0
+              ? 'Spatial mood, lighting layers, and material palette composed for this zone.'
+              : 'Joinery, finishes, and furniture coordination tuned to daily use.',
+          media: src,
+          mediaType: 'image',
+        })),
+        gallery: below.map((src, i) => ({
+          id: `${roomId}-gal-${i + 1}`,
+          image: src,
+          caption: `${roomTitle} ${i + 2}`,
+        })),
+        closing: {
+          show: true,
+          heading: `Plan ${name} interiors with Unique Graphics.`,
+          paragraph:
+            def.roomClosingParagraph ||
+            'Share your brief, seating count, and brand direction — we will shape each zone around how the space performs.',
+          buttonLabel: def.closingButton || 'Request Consultation',
+          buttonLink: '/contacts',
+        },
+      },
+    }
+  })
+
+  const cover = highlights[0]?.image || ''
+  const bannerImages = [
+    cover,
+    highlights[1]?.image || cover,
+    highlights[2]?.image || cover,
+  ].filter(Boolean)
+
+  return {
+    id,
+    name,
+    slug,
+    menuDescription: def.menuDescription || `${name} — category-wise interiors.`,
+    menuImage: cover,
+    menuVideo: def.menuVideo || '',
+    published: true,
+    showInMenu: true,
+    order: Number.isFinite(def.order) ? def.order : 0,
+    projects: [],
+    page: emptyPage({
+      banner: {
+        show: true,
+        label: def.bannerLabel || label,
+        title: name,
+        accent: 'by Unique Graphics®',
+        subtitle:
+          def.bannerSubtitle ||
+          `Category-wise interiors for ${name} — explore each zone below. Editable anytime from admin.`,
+        images: bannerImages,
+      },
+      intro: {
+        show: true,
+        heading: def.introHeading || `${name} organised by zone.`,
+        paragraph1:
+          def.introParagraph1 ||
+          'Explore each category card below. Titles, images, and copy can be updated from the admin portfolio panel.',
+        paragraph2:
+          def.introParagraph2 ||
+          'From arrival to dining and celebration spaces, every zone is designed as a complete guest experience.',
+      },
+      highlights: {
+        show: true,
+        items: highlights,
+      },
+      steps: { show: false, items: [] },
+      gallery: { show: false, items: [] },
+      closing: {
+        show: true,
+        heading: def.closingHeading || `Build the next ${name} flagship.`,
+        paragraph:
+          def.closingParagraph ||
+          'Talk with our commercial interiors team about zoning, branding, and turnkey fit-out.',
+        buttonLabel: def.closingButton || 'Enquire About This Project',
+        buttonLink: '/contacts',
+      },
+    }),
+    subcategories: [],
+  }
+}
+
+/** Seed definitions for commercial collections (Office-style cards). */
+export const COMMERCIAL_COLLECTION_DEFS = [
+  {
+    id: 'office',
+    slug: 'office',
+    name: 'Office',
+    order: 0,
+    assetRoot: 'OFFICE',
+    label: 'OFFICE INTERIORS',
+    bannerLabel: 'COMMERCIAL WORKPLACE',
+    menuDescription: 'Conference rooms, eco rooms, cabins, reception, and workstation suites.',
+    bannerSubtitle:
+      'Category-wise office interiors — conference, eco room, private cabins, reception, and workstations — crafted for modern brands.',
+    introHeading: 'Workplace interiors organised by zone.',
+    closingButton: 'Enquire About Office Design',
+    rooms: [
+      {
+        id: 'office-conference-room',
+        slug: 'conference-room',
+        title: 'Conference Room',
+        text: 'Boardroom layouts with acoustic comfort, AV-ready walls, and executive presence.',
+        folder: 'conference room',
+        files: [
+          'b5c31808-2d28-4bde-b35d-bd123ce5d967.png',
+          'c91cb6e3-c733-4b93-ba46-56ffbecaa636.png',
+          'e55501a9-7215-455b-bcfa-21f814f0b0a5.png',
+        ],
+      },
+      {
+        id: 'office-eco-room',
+        slug: 'eco-room',
+        title: 'Eco Room',
+        text: 'Biophilic meeting spaces with natural materials, soft daylight, and calm focus zones.',
+        folder: 'ECO ROOM',
+        files: [
+          '38e6ee64-9a48-470f-b9f7-ab4aa3dce498.png',
+          '5a42c406-a5e2-481a-a97b-586cc1a17af9.png',
+        ],
+      },
+      {
+        id: 'office-office-room',
+        slug: 'office-room',
+        title: 'Office Room',
+        text: 'Private cabins tailored for leadership work — refined joinery and quiet concentration.',
+        folder: 'OFFICE ROOM',
+        files: ['7905351f-544e-48bd-a79a-b4291c34f878.png'],
+      },
+      {
+        id: 'office-reception',
+        slug: 'reception',
+        title: 'Reception',
+        text: 'Arrival experiences that set the brand tone — statement desks, lighting, and guest flow.',
+        folder: 'RECEPTION',
+        files: [
+          '0a78021d-169f-433b-a10b-a06a0e09559f.png',
+          'a5087548-41d1-42f6-9a05-a3e8f240e8ee.png',
+        ],
+      },
+      {
+        id: 'office-workstation',
+        slug: 'workstation',
+        title: 'Workstation',
+        text: 'Collaborative benches and task zones engineered for density without losing comfort.',
+        folder: 'WORKSTATION',
+        files: [
+          '83274867-6d66-45ae-967f-b341d4a41b13.png',
+          '9f73b1d1-7f94-4347-8abd-ff26bd79793a.png',
+          'c213f0bd-bb3b-427e-ae3e-fd58ed83b44e.png',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'alpha-slg-market',
+    slug: 'alpha-slg-market',
+    name: 'Alpha SLG Market Hotel',
+    order: 1,
+    assetRoot: 'ALPHA SLG MARKET HOTEL & REATURANT BANQUET HALL HANUMANGARH',
+    label: 'ALPHA SLG MARKET',
+    bannerLabel: 'HOSPITALITY FLAGSHIP',
+    menuDescription: 'Banquet, reception lounge, and restaurant interiors for Alpha SLG Market Hotel.',
+    bannerSubtitle:
+      'Category-wise hospitality interiors — banquet, reception lounge, and restaurant — for Alpha SLG Market Hotel, Hanumangarh.',
+    introHeading: 'Alpha SLG Market organised by guest zone.',
+    closingButton: 'Enquire About Alpha SLG',
+    rooms: [
+      {
+        id: 'alpha-banquet',
+        slug: 'banquet',
+        title: 'Banquet',
+        text: 'Grand banquet volumes with ceremonial lighting, seating density, and celebration flow.',
+        folder: 'BANQUET',
+        files: [
+          '47ae580f-bc8c-4a17-91c8-99aacde5243a.png',
+          '1656fd9f-0fcf-4643-a531-71e16def934f.png',
+          '13575879-3102-4c3e-b2fc-5a963960f51e.png',
+          '7190c186-f233-4ce6-9250-9ad59b22b10e.png',
+          'dc9d5d9a-e7d2-42b9-a439-7adfc02671c7.png',
+        ],
+      },
+      {
+        id: 'alpha-reception-lounge',
+        slug: 'reception-lounge',
+        title: 'Reception Lounge',
+        text: 'Arrival lounge atmospheres that set the hotel tone — seating, materials, and guest welcome.',
+        folder: 'RECEPTION LOUNGE',
+        files: [
+          'c1a1bc6b-f2a3-437d-92aa-318f766880c0.png',
+          'ccd1675d-0187-4eb5-9e5b-62356b0acff6.png',
+          'e9fda6f4-2786-4d0c-ae64-f7a66b331a2c.png',
+        ],
+      },
+      {
+        id: 'alpha-restaurant',
+        slug: 'restaurant',
+        title: 'Restaurant',
+        text: 'Dining interiors tuned for service flow, intimate seating, and lasting material performance.',
+        folder: 'RESTAURANT',
+        files: [
+          '22c5add6-3bb4-49db-bf72-cafdc93fdfa7.png',
+          'd7679063-09d2-4d16-b208-6ac790eca7b7.png',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'metro-banquet-hall',
+    slug: 'metro-banquet-hall',
+    name: 'Metro Banquet Hall',
+    order: 2,
+    assetRoot: 'METRO BANQUET HALL & BAR RESTAURANT KOLKATA',
+    label: 'METRO BANQUET HALL',
+    bannerLabel: 'KOLKATA HOSPITALITY',
+    menuDescription: 'Banquet hall and bar & restaurant interiors for Metro Banquet Hall, Kolkata.',
+    bannerSubtitle:
+      'Category-wise interiors — banquet hall and bar & restaurant — for Metro Banquet Hall & Bar Restaurant, Kolkata.',
+    introHeading: 'Metro Banquet Hall organised by zone.',
+    closingButton: 'Enquire About Metro Banquet',
+    rooms: [
+      {
+        id: 'metro-banquet-hall',
+        slug: 'banquet-hall',
+        title: 'Banquet Hall',
+        text: 'Monumental banquet architecture for weddings and celebrations with dramatic lighting.',
+        folder: 'BANQUET HALL',
+        files: [
+          '80c6d483-1ab4-4ec7-900d-92ba263df15d.png',
+          'cae6b678-0c95-4146-b6cd-5b46c49f9b81.png',
+          'd1fecc41-3606-4634-8917-9394620e826b.png',
+          'da10b446-0722-45b9-9d76-df4fa2105e05.png',
+        ],
+      },
+      {
+        id: 'metro-bar-restaurant',
+        slug: 'bar-restaurant',
+        title: 'Bar & Restaurant',
+        text: 'Bar and restaurant interiors balancing nightlife energy with refined dining comfort.',
+        folder: 'BAR & RESTAURANT',
+        files: [
+          '3eb0fcde-8e1e-4135-9a52-1bcfc989605f.png',
+          '6b0b66aa-67a2-4151-8aaa-098775005f9e.png',
+          'b4896fe6-cabd-4414-a116-dc1b9f158e61.png',
+          'd5fb9fb2-4b51-4af4-a643-1f37f4a74ee4.png',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rydhum-hotel',
+    slug: 'rydhum-hotel',
+    name: 'Rydhum Hotel & Banquet',
+    order: 3,
+    assetRoot: 'RYDHUM HOTEL & BANQUET HALL FIROZEPURE PUNJAB',
+    label: 'RYDHUM HOTEL',
+    bannerLabel: 'PUNJAB HOSPITALITY',
+    menuVideo: '/project-videos/rydhum-hotel.mp4',
+    menuDescription: 'Banquet hall, mini restaurant, and outdoor tent interiors for Rydhum Hotel, Firozepur.',
+    bannerSubtitle:
+      'Category-wise interiors — banquet hall, mini restaurant hall, and outdoor tent — for Rydhum Hotel & Banquet, Firozepur.',
+    introHeading: 'Rydhum Hotel organised by celebration zone.',
+    closingButton: 'Enquire About Rydhum Hotel',
+    rooms: [
+      {
+        id: 'rydhum-banquet-hall',
+        slug: 'banquet-hall',
+        title: 'Banquet Hall',
+        text: 'Primary banquet hall crafted for large celebrations with luminous finishes.',
+        folder: 'BANQUET HALL',
+        files: ['2e5bdd4a-8ef9-4ec8-9ddf-4715a6dea97f.png'],
+      },
+      {
+        id: 'rydhum-mini-restaurant',
+        slug: 'mini-restaurant-hall',
+        title: 'Mini Restaurant Hall',
+        text: 'Intimate restaurant hall for everyday dining and smaller gatherings.',
+        folder: 'MINI RESTURANT HALL',
+        files: [
+          '06d3fbc1-9d55-4f07-900d-ae1664f818a4.png',
+          '7b8b0912-d2e5-4fef-a398-4f7bbc248fca.png',
+          'edf8edef-a078-4818-878f-dac2483f644b.png',
+        ],
+      },
+      {
+        id: 'rydhum-outdoor-tent',
+        slug: 'outdoor-tent',
+        title: 'Outdoor Tent',
+        text: 'Outdoor tent venues for seasonal celebrations with open-air atmosphere.',
+        folder: 'OUTDOOR TENT',
+        files: ['V1.jpg', 'V2.jpg', 'V3.jpg', 'V4.jpg'],
+      },
+    ],
+  },
+]
+
+export function buildOfficeSubcategory() {
+  return buildCommercialCollectionSubcategory(COMMERCIAL_COLLECTION_DEFS[0])
+}
+
+export function buildAllCommercialCollectionSubcategories() {
+  return COMMERCIAL_COLLECTION_DEFS.map((def) => buildCommercialCollectionSubcategory(def))
+}
+
+/** Seed definitions for residential interior collections (Modern House–style room cards). */
+export const INTERIOR_COLLECTION_DEFS = [
+  {
+    id: 'modern-house-4bhk',
+    slug: 'modern-house-4bhk',
+    name: 'Modern House 4BHK',
+    order: 0,
+    assetPrefix: 'INTERIOR',
+    assetRoot: 'MODERN HOUSE 4BHK NOORPUR BIJNOR',
+    label: 'RESIDENTIAL INTERIORS',
+    bannerLabel: 'PRIVATE RESIDENCE',
+    menuDescription: 'Bedroom, drawing room, kitchen, and lobby interiors for a 4BHK in Noorpur, Bijnor.',
+    bannerSubtitle:
+      'Category-wise residential interiors — bedroom, drawing room, kitchen, and lobby — for Modern House 4BHK, Noorpur Bijnor.',
+    introHeading: 'Modern House 4BHK organised by room.',
+    introParagraph2:
+      'From private bedrooms to the drawing room and kitchen, every zone is designed as a complete living experience.',
+    zoneBlurb:
+      'Every room is planned for daily living comfort, tactile materials, and calm residential atmosphere.',
+    defaultRoomText: (roomTitle) =>
+      `${roomTitle} interiors crafted for spatial harmony, custom ergonomics, and refined residential lighting.`,
+    roomClosingParagraph:
+      'Share your room brief, finishes preference, and lifestyle needs — we will shape each zone around how you live.',
+    closingHeading: 'Plan your Modern House interiors.',
+    closingParagraph:
+      'Talk with our interior design team about room-wise planning, materials, and turnkey residential fit-out.',
+    closingButton: 'Enquire About Modern House',
+    rooms: [
+      {
+        id: 'modern-house-bedroom',
+        slug: 'bedroom',
+        title: 'Bedroom',
+        text: 'Restful bedroom suites with layered lighting, soft finishes, and calm proportions.',
+        folder: 'BEDROOM',
+        files: ['v.jpg', 'v2 (2).jpg'],
+      },
+      {
+        id: 'modern-house-drawing-room',
+        slug: 'drawing-room',
+        title: 'Drawing Room',
+        text: 'Drawing room atmospheres for gathering — seating flow, feature walls, and warm illumination.',
+        folder: 'DRAWING ROOM',
+        files: ['drg 01.jpg', 'drg 02.jpg'],
+      },
+      {
+        id: 'modern-house-kitchen',
+        slug: 'kitchen',
+        title: 'Kitchen',
+        text: 'Kitchen architecture balancing work zones, storage clarity, and durable luxury finishes.',
+        folder: 'KITCHEN',
+        files: ['A4.jpg'],
+      },
+      {
+        id: 'modern-house-lobby',
+        slug: 'lobby',
+        title: 'Lobby',
+        text: 'Arrival lobby moments that set the home tone — light, materials, and welcoming flow.',
+        folder: 'LOBBY',
+        files: ['A5.jpg', 'v1.jpg', 'v2.jpg', 'v3.jpg'],
+      },
+    ],
+  },
+  {
+    id: 'interior-modern',
+    slug: 'interior-modern',
+    name: 'Interior Modern',
+    order: 1,
+    assetPrefix: 'INTERIOR',
+    assetRoot: 'INTERIOR MODERN',
+    label: 'MODERN RESIDENTIAL',
+    bannerLabel: 'CONTEMPORARY LIVING',
+    menuDescription:
+      'Bar & theater, bedrooms, drawing room, living room, and lobby interiors in a modern residential suite.',
+    bannerSubtitle:
+      'Category-wise modern interiors — bar & theater, bedrooms, drawing room, living room, lobby, and master suite.',
+    introHeading: 'Interior Modern organised by room.',
+    introParagraph2:
+      'From living and drawing rooms to private suites and entertainment zones, every space reads as one continuous home.',
+    zoneBlurb:
+      'Every room is composed for contemporary comfort, precise lighting, and lasting material quality.',
+    defaultRoomText: (roomTitle) =>
+      `${roomTitle} interiors designed for modern living — proportion, light, and tactile finish.`,
+    roomClosingParagraph:
+      'Share your lifestyle brief and room priorities — we will refine each zone for how the home performs day to day.',
+    closingHeading: 'Build your modern residence with Unique Graphics.',
+    closingParagraph:
+      'Talk with our interior architects about room-wise planning, joinery, and turnkey residential installation.',
+    closingButton: 'Enquire About Interior Modern',
+    rooms: [
+      {
+        id: 'interior-modern-bar-theater',
+        slug: 'bar-theater-room',
+        title: 'Bar & Theater Room',
+        text: 'Entertainment rooms tuned for cinema, bar service, and immersive evening atmosphere.',
+        folder: 'BAR & THEATER ROOM',
+        files: [
+          '0d436eb8-9536-4516-99bd-6e19f6b891ae.png',
+          '639b8d17-3a1d-475d-a759-fa9c0c9e2c53.png',
+          'a07ce0ca-b73e-4d6e-b6cc-6ab2f00900de.png',
+        ],
+      },
+      {
+        id: 'interior-modern-bedroom',
+        slug: 'bedroom',
+        title: 'Bedroom',
+        text: 'Bedroom suites with soft lighting layers, tailored storage, and restful material palettes.',
+        folder: 'BEDROOM',
+        files: [
+          '4a5b1f90-21c6-42cc-9106-8164256f8b8f.png',
+          'be8d822f-a45b-4972-becd-4968d07b1878.png',
+          'cfa8cd38-f9ea-46f9-9138-00e2dba246db.png',
+        ],
+      },
+      {
+        id: 'interior-modern-drawing-room',
+        slug: 'drawing-room',
+        title: 'Drawing Room',
+        text: 'Drawing rooms composed for conversation, feature lighting, and elegant seating flow.',
+        folder: 'DRAWING ROOM',
+        files: ['v.jpg', 'v2.jpg', 'v3.jpg'],
+      },
+      {
+        id: 'interior-modern-living-room',
+        slug: 'living-room',
+        title: 'Living Room',
+        text: 'Living rooms with low-slung seating, calm surfaces, and continuous sightlines.',
+        folder: 'LIVING ROOM',
+        files: ['A1.jpg', 'A2.jpg'],
+      },
+      {
+        id: 'interior-modern-lobby',
+        slug: 'lobby',
+        title: 'Lobby',
+        text: 'Lobby and arrival sequences that introduce the home with light and material clarity.',
+        folder: 'LOBBY',
+        files: [
+          'ee8911f9-8038-4585-88a1-c69da915da8b.png',
+          'f2a93f93-f9c7-450d-afe2-8276d99cda80.png',
+        ],
+      },
+      {
+        id: 'interior-modern-master-bedroom',
+        slug: 'master-bed-room',
+        title: 'Master Bed Room',
+        text: 'Master suites with spa-like calm, wardrobe volume, and curated lighting scenes.',
+        folder: 'MASTER BED ROOM',
+        files: ['v.jpg', 'v2.jpg', 'v3.jpg', 'v4.jpg', 'v5.jpg', 'v6.jpg'],
+      },
+    ],
+  },
+]
+
+export function buildAllInteriorCollectionSubcategories() {
+  return INTERIOR_COLLECTION_DEFS.map((def) => buildCommercialCollectionSubcategory(def))
+}
+
+function injectCollectionSubcategories(categories, categorySlug, defs, legacyConfig) {
+  return (Array.isArray(categories) ? categories : []).map((cat) => {
+    if (String(cat?.slug || cat?.id || '') !== categorySlug) return cat
+    const subs = Array.isArray(cat.subcategories) ? [...cat.subcategories] : []
+    const have = new Set(subs.map((sub) => String(sub?.slug || sub?.id || '').toLowerCase()))
+    const missing = defs.filter((def) => !have.has(String(def.slug).toLowerCase()))
+
+    // Fill room cards when a matching collection exists but has no Story Cards yet
+    const enriched = subs.map((sub) => {
+      const slug = String(sub?.slug || sub?.id || '').toLowerCase()
+      const def = defs.find((item) => String(item.slug).toLowerCase() === slug)
+      if (!def) return sub
+      const items = sub?.page?.highlights?.items || []
+      if (items.length) return sub
+      const built = buildCommercialCollectionSubcategory(def)
+      return {
+        ...sub,
+        menuImage: sub.menuImage || built.menuImage,
+        menuDescription: sub.menuDescription || built.menuDescription,
+        page: {
+          ...(built.page || {}),
+          ...(sub.page || {}),
+          banner:
+            Array.isArray(sub.page?.banner?.images) && sub.page.banner.images.some(Boolean)
+              ? sub.page.banner
+              : built.page.banner,
+          intro: sub.page?.intro?.heading ? sub.page.intro : built.page.intro,
+          highlights: built.page.highlights,
+          closing: sub.page?.closing?.heading ? sub.page.closing : built.page.closing,
+        },
+      }
+    })
+
+    if (!missing.length && enriched.every((sub, index) => sub === subs[index])) return cat
+    const injected = missing.map((def, index) =>
+      normalizeNode(buildCommercialCollectionSubcategory(def), index, legacyConfig, categorySlug)
+    )
+    return {
+      ...cat,
+      subcategories: [...injected, ...enriched].sort(
+        (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0)
+      ),
+    }
+  })
+}
+
+/** Inject missing commercial collections under commercial-design (keeps admin edits intact). */
+export function ensureCommercialOfficeSubcategory(categories = [], legacyConfig) {
+  return ensureCommercialCollectionSubcategories(categories, legacyConfig)
+}
+
+export function ensureCommercialCollectionSubcategories(categories = [], legacyConfig) {
+  return injectCollectionSubcategories(categories, 'commercial-design', COMMERCIAL_COLLECTION_DEFS, legacyConfig)
+}
+
+/** Inject missing interior collections under interior-design (keeps admin edits intact). */
+export function ensureInteriorCollectionSubcategories(categories = [], legacyConfig) {
+  return injectCollectionSubcategories(categories, 'interior-design', INTERIOR_COLLECTION_DEFS, legacyConfig)
+}
+
 export function buildDefaultPortfolioTree() {
   const cards = DEFAULT_PORTFOLIO_CONFIG.navCards
 
@@ -475,7 +1060,7 @@ export function buildDefaultPortfolioTree() {
         showInMenu: true,
         order: 2,
         page: interiorPage,
-        subcategories: [],
+        subcategories: buildAllInteriorCollectionSubcategories(),
       },
       {
         id: 'commercial-design',
@@ -489,7 +1074,7 @@ export function buildDefaultPortfolioTree() {
         showInMenu: true,
         order: 3,
         page: commercialPage,
-        subcategories: [],
+        subcategories: buildAllCommercialCollectionSubcategories(),
       },
     ],
   }
@@ -563,14 +1148,16 @@ function imagesFromSameFolder(primary = '', count = 8) {
 
   const all = allDisciplineMedia()
   const exact = []
-  const parent = []
+  const parentDirect = []
   for (const src of all) {
     const key = assetFolderKey(src)
     if (!key) continue
     if (key === folder || key.startsWith(`${folder}/`)) {
       if (!exact.includes(src)) exact.push(src)
-    } else if (key === parentFolder || key.startsWith(`${parentFolder}/`)) {
-      if (!parent.includes(src)) parent.push(src)
+    } else if (key === parentFolder) {
+      // Only files sitting directly in the parent folder — never sibling subfolders
+      // (e.g. OFFICE/RECEPTION must not leak into OFFICE/conference room)
+      if (!parentDirect.includes(src)) parentDirect.push(src)
     }
   }
 
@@ -581,7 +1168,7 @@ function imagesFromSameFolder(primary = '', count = 8) {
   }
   push(primaryNorm)
   exact.forEach(push)
-  if (ordered.length < count) parent.forEach(push)
+  if (ordered.length < count) parentDirect.forEach(push)
   return ordered.slice(0, count)
 }
 
@@ -684,7 +1271,10 @@ export function enrichSparseHighlightDetail(detail, item = {}) {
       return key === folder || key.startsWith(`${folder}/`) || key === parent || key.startsWith(`${parent}/`)
     })
 
-  if ((!bannerFolderOk || bannerImages.length < 2) && related.length) {
+  // If sections/gallery already carry folder images, keep banner lean (1 slide)
+  // so subcategory photos are not swallowed into the hero and wiped below.
+  const hasBelowMedia = sectionsHaveMedia(next.sections) || galleryHasVisibleImages(next.gallery)
+  if ((!bannerFolderOk || bannerImages.length < 2) && related.length && !hasBelowMedia) {
     // Unique banner slides only
     const uniqueBanner = []
     for (const src of related) {
@@ -751,7 +1341,7 @@ export function enrichSparseHighlightDetail(detail, item = {}) {
     }))
   } else if (sectionsHaveMedia(next.sections)) {
     const used = new Set(bannerKeys)
-    next.sections = (next.sections || [])
+    const stripped = (next.sections || [])
       .map((section) => {
         const src = String(section?.media || '').trim()
         const key = normalizeAssetPath(src)
@@ -760,6 +1350,10 @@ export function enrichSparseHighlightDetail(detail, item = {}) {
         return { ...section, media: src }
       })
       .filter((section) => section.media || section.title || section.text)
+    // Sparse folders (single image): keep section media even if it matches banner
+    next.sections = stripped.some((section) => section.media)
+      ? stripped
+      : (next.sections || []).filter((section) => section.media || section.title || section.text)
   }
 
   const sectionKeys = new Set(
@@ -1097,8 +1691,15 @@ export function normalizePortfolioTree(raw, legacyConfig) {
     return buildDefaultPortfolioTree()
   }
 
+  const legacy = legacyConfig || raw
   return {
-    categories: raw.categories.map((c, index) => normalizeNode(c, index, legacyConfig || raw)),
+    categories: ensureInteriorCollectionSubcategories(
+      ensureCommercialOfficeSubcategory(
+        raw.categories.map((c, index) => normalizeNode(c, index, legacy)),
+        legacy
+      ),
+      legacy
+    ),
   }
 }
 
